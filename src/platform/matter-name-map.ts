@@ -36,7 +36,7 @@ export const RESERVATION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface MatterNameMapEntry {
     uuid: string;
-    /** Final Matter displayName (unique, HomeKit-safe, ≤32 chars). */
+    /** Final Matter displayName (unique, HomeKit-safe, ≤32 UTF-8 bytes). */
     name: string;
     /** Sanitised base name before any collision suffix. */
     base: string;

@@ -186,6 +186,7 @@ test('fixture fidelity: hb-matter-api.js offers exactly the real device types th
 // 2.4.0 has no emitAndWait); everything else checked here is the same. The
 // version is read only to state which of the two the call itself must show.
 const AWAITS_LISTENERS = semverAtLeast(installedHomebridgeVersion(), '2.5.0');
+const UUID_IS_ENOUGH = semverAtLeast(installedHomebridgeVersion(), '2.5.1');
 
 test(`fixture fidelity: the API calls behave as modelled (Homebridge ${installedHomebridgeVersion()}, `
     + `register/unregister ${AWAITS_LISTENERS ? 'await' : 'do not await'} the bridge)`, { timeout: 30000 }, async (t) => {
@@ -205,13 +206,23 @@ test(`fixture fidelity: the API calls behave as modelled (Homebridge ${installed
     assert.equal(stack.record('light_31'), undefined);
     // a duplicate UUID is refused and only logged; the call resolves.
     await stack.register([deviceToMatterAccessory(D.light(30), mapperDeps(stack))]);
-    assert.ok(stack.hbLines.some((l) => l.includes('already registered')));
-    // unregister with a bare { UUID } stub throws before removing anything.
-    await assert.rejects(matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [{ UUID: 'light_30' }]), TypeError);
-    assert.ok(stack.record('light_30'));
+    // The wording changed in 2.5.1.
+    assert.ok(stack.hbLines.some((l) => /already registered|Skipped Matter accessory Luce prova 30/.test(l)));
+    // Before 2.5.1 unregister with a bare { UUID } stub throws and removes
+    // nothing; since then the UUID is enough (checked at the end).
+    if (!UUID_IS_ENOUGH) {
+        await assert.rejects(matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [{ UUID: 'light_30' }]), TypeError);
+        assert.ok(stack.record('light_30'));
+    }
     // 2.5: unregister resolves once the endpoint is gone; 2.4: the removal follows.
     await matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [light]);
     if (AWAITS_LISTENERS) assert.equal(stack.record('light_30'), undefined, 'unregister resolves once the endpoint is gone');
     await stack.until(() => !stack.record('light_30'), 'light_30 removal');
     assert.equal(await matter.getAccessoryState('light_30', 'onOff'), undefined);
+    if (UUID_IS_ENOUGH) {
+        await stack.register([deviceToMatterAccessory(D.light(32), mapperDeps(stack))]);
+        assert.ok(stack.record('light_32'));
+        await matter.unregisterPlatformAccessories(PLUGIN, PLATFORM, [{ UUID: 'light_32' }]);
+        assert.equal(stack.record('light_32'), undefined);
+    }
 });
