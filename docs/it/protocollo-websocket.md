@@ -113,6 +113,10 @@ Mappa strutturale, se il firmware la espone: ID del programma del termostato, se
 
 `BYP` diverso da `NO` significa esclusa; `T` diverso da `N` significa manomissione (`StatusTampered` di HomeKit); `STA` è aperta/chiusa; un campo assente da un aggiornamento lascia invariato quel campo della zona. Un valore che il plugin non ha mai visto prima viene registrato nel log una sola volta.
 
+### Stato della centrale (`STATUS_SYSTEM`)
+
+Oltre a `TEMP`, una voce contiene `ARM` (`S` è il codice di stato: `D` disinserita, `P` inserita in parte; `D` è il nome libero della modalità), gli elenchi attivi `ALARM`, `TAMPER` e `FAULT`, e le loro memorie `ALARM_MEM`, `TAMPER_MEM` e `FAULT_MEM`. Un aggiornamento realtime contiene solo i campi cambiati. Con `exposePanelStatus` il plugin legge `ARM.S` e gli elenchi attivi; un campo assente o illeggibile lascia invariato il sensore, le memorie e il nome della modalità non vengono usati. Non ancora osservati su una centrale reale: il codice dell'inserimento totale e gli elenchi attivi non vuoti.
+
 ### Valori dei sensori
 
 Un valore che la centrale segnala come mancante o illeggibile (`NA`, vuoto, non numerico), o fuori dall'intervallo plausibile (999 °C, 150 % di umidità, una posizione di tapparella pari a `abc`), viene scartato: il dispositivo resta "non ancora osservato" (HomeKit "No Response") finché non arriva una lettura valida.

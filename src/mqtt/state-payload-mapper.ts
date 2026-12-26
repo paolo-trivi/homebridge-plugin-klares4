@@ -64,6 +64,8 @@ export function createDeviceStatePayload(device: KseniaDevice): DeviceStatePaylo
                 sensorType: sensor.status?.sensorType ?? 'unknown',
                 value: sensor.status?.value ?? 0,
                 unit: sensor.status?.unit ?? '',
+                // Last and only when defined: every other sensor keeps its exact payload.
+                ...(sensor.status?.codes ? { codes: [...sensor.status.codes] } : {}),
             };
             return sensorPayload;
         }

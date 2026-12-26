@@ -80,6 +80,7 @@ export interface RawLares4Config extends PlatformConfig {
     excludeSensors?: unknown;
     excludeScenarios?: unknown;
     exposePartialArmScenarios?: unknown;
+    exposePanelStatus?: unknown;
     exposeOutputs?: unknown;
     exposeScenarios?: unknown;
     matterExposure?: unknown;
@@ -127,6 +128,8 @@ export interface Lares4Config extends PlatformConfig {
     excludeScenarios?: string[];
     /** Expose PARTIAL (partial-arm) scenarios. Default false; ARM/DISARM are never exposed. */
     exposePartialArmScenarios?: boolean;
+    /** Expose the state of the panel itself (armed, alarm, tamper, faults) as read-only sensors. Default false. */
+    exposePanelStatus?: boolean;
     /** Outputs of an unrecognized category (GEN, IRR, none) exposed anyway: `[{ outputId, exposeAs }]`. */
     exposeOutputs?: OutputOptIn[];
     /** Scenarios of an unrecognized category exposed anyway: `[{ scenarioId }]`. */

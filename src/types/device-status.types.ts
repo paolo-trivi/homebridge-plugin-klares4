@@ -57,6 +57,8 @@ export interface SensorStatus {
     sensorType: 'temperature' | 'humidity' | 'light' | 'motion' | 'contact';
     value: number;
     unit?: string;
+    /** Raw panel codes behind `value` (panel status sensors only), for example `['PS_MISS']`. */
+    codes?: string[];
 }
 
 export interface ZoneStatus {

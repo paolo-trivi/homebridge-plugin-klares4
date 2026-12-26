@@ -43,6 +43,7 @@ Il riepilogo di avvio stampa, per ogni dispositivo, sia il suo ID sia il valore 
 
 - Gli output di una categoria non riconosciuta e gli scenari di una categoria sconosciuta sono nascosti. `exposeOutputs` (`[{ outputId, exposeAs }]`, `exposeAs` è `light`) ed `exposeScenarios` (`[{ scenarioId }]`) abilitano i singoli dispositivi. Il log di avvio stampa le voci esatte. Dettagli nel README, [Politica di esposizione](../../README.md#politica-di-esposizione-fail-closed).
 - `exposePartialArmScenarios` (default `false`): gli scenari di categoria `PARTIAL` non sono né esposti né eseguibili finché non lo attivi. `ARM` e `DISARM` non vengono mai esposti.
+- `exposePanelStatus` (default `false`): sette sensori di contatto in sola lettura per lo stato della centrale (`sensor_system_armed`, `_alarm`, `_tamper`, `_fault`, `_mains`, `_battery`, `_connection`). Disattivato di default perché mostra a ogni ecosistema collegato se l'allarme è inserito. Se lo disattivi di nuovo, i sensori vengono rimossi come ogni dispositivo nascosto. Dettagli nel README, [Stato della centrale](../../README.md#stato-della-centrale).
 - `excludeOutputs`, `excludeZones`, `excludeSensors`, `excludeScenarios` rimuovono i dispositivi da HomeKit, Matter **e MQTT** (lo stato di un dispositivo non viene pubblicato e il dispositivo non può essere comandato). L'ID di un sensore DOMUS nasconde tutte e tre le sue letture.
 - `customNames` rinomina i dispositivi per HomeKit, MQTT e Matter. Un import KSA con `applyCustomNames` scrive la forma array.
 

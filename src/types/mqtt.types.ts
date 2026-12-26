@@ -65,6 +65,8 @@ export interface SensorStatePayload extends DeviceStatePayloadBase {
     sensorType: string;
     value: number;
     unit: string;
+    /** Raw panel codes; present only on the panel status sensors (`exposePanelStatus`). */
+    codes?: string[];
 }
 
 export interface ZoneStatePayload extends DeviceStatePayloadBase {

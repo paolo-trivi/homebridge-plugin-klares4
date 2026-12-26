@@ -113,6 +113,10 @@ Structural map, if the firmware exposes it: thermostat program ID, linked DOMUS 
 
 `BYP` other than `NO` means bypassed; `T` other than `N` means tamper (HomeKit `StatusTampered`); `STA` is open/closed; a field that is missing from an update leaves that field of the zone unchanged. A value the plugin has not seen before is logged once.
 
+### Panel status (`STATUS_SYSTEM`)
+
+Besides `TEMP`, an entry carries `ARM` (`S` is the state code: `D` disarmed, `P` partially armed; `D` is the free-text mode name), the active lists `ALARM`, `TAMPER` and `FAULT`, and their latched memories `ALARM_MEM`, `TAMPER_MEM` and `FAULT_MEM`. A realtime update carries only the fields that changed. With `exposePanelStatus` the plugin reads `ARM.S` and the active lists; a missing or unreadable field leaves the sensor unchanged, the memories and the mode name are not used. Not observed on a real panel yet: the full-arm code and non-empty active lists.
+
 ### Sensor values
 
 A value the panel reports as missing or unreadable (`NA`, empty, not a number), or outside the plausible range (999 °C, 150 % humidity, a cover position of `abc`), is discarded: the device stays "not yet observed" (HomeKit "No Response") until a valid reading arrives.

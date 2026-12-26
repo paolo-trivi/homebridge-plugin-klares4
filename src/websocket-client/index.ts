@@ -2,7 +2,7 @@ import type { Logger } from 'homebridge';
 
 import { LogLevel, getEffectiveLogLevel } from '../log-levels';
 import { markStatusObserved } from '../device-observation';
-import { stripDevicePrefix } from '../device-id';
+import { isPanelStatusSensorId, stripDevicePrefix } from '../device-id';
 import { isIgnoredScenarioCategory, scenarioOptInIds } from './device-parsers';
 import { isHiddenByExposurePolicy } from './exposure-report';
 import { CommandDispatcher } from '../websocket/command-dispatcher';
@@ -20,6 +20,7 @@ import { runIsolated } from '../isolation';
 import { CommandService } from './command-service';
 import { ConnectionService } from './connection-service';
 import { MessageService } from './message-service';
+import { PanelStatusUpdater } from './panel-status-updater';
 import { StatusUpdater } from './status-updater';
 import { SystemTemperatureUpdater } from './system-temperature-updater';
 import { ThermostatStatusUpdater } from './thermostat-status-updater';
@@ -74,6 +75,7 @@ export class KseniaWebSocketClient {
             loginTimeoutMs: options.loginTimeoutMs ?? 10000,
             connectTimeoutMs: options.connectTimeoutMs ?? 10000,
             exposePartialArmScenarios: options.exposePartialArmScenarios === true,
+            exposePanelStatus: options.exposePanelStatus === true,
         };
         this.state = createInitialWebSocketClientState(this.options.domusThermostat, this.options.ksaCache);
         this.logLevel = getEffectiveLogLevel(this.options.logLevel, this.options.debug);
@@ -138,6 +140,14 @@ export class KseniaWebSocketClient {
             exposeScenarios: this.options.exposeScenarios,
             statusUpdater: this.statusUpdater,
             systemTemperatureUpdater: this.systemTemperatureUpdater,
+            panelStatusUpdater: this.options.exposePanelStatus
+                ? new PanelStatusUpdater({
+                    state: this.state,
+                    log: this.log,
+                    emitDeviceDiscovered: (device: KseniaDevice): void => this.emitDiscovered(device),
+                    emitDeviceStatusUpdate: (device: KseniaDevice): void => this.emitStatus(device),
+                })
+                : undefined,
             thermostatStatusUpdater: this.thermostatStatusUpdater,
             commandService: this.commandService,
             routeMessage: (message: KseniaMessage): void => routeMessage(message),
@@ -220,8 +230,12 @@ export class KseniaWebSocketClient {
             );
     }
 
-    /** True when the latest discovery read hid the output or scenario this device ID names. */
+    /**
+     * True when the latest discovery read hid the output or scenario this device
+     * ID names, or it is a panel status sensor and `exposePanelStatus` is off.
+     */
     public isHiddenByExposurePolicy(deviceId: string): boolean {
+        if (isPanelStatusSensorId(deviceId)) return this.options.exposePanelStatus !== true;
         return isHiddenByExposurePolicy(this.state, deviceId);
     }
 

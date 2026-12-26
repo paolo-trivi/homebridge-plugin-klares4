@@ -149,6 +149,12 @@
                 "default": false,
                 "description": "When off (default), scenarios of category PARTIAL (partial arming) are not exposed to HomeKit, Matter or MQTT and cannot be run, like ARM/DISARM scenarios, which are never exposed. Turn it on only if you accept that anyone who can operate the switch (voice assistants, scenes, automations, MQTT) can partially arm the alarm without a PIN prompt."
             },
+            "exposePanelStatus": {
+                "title": "Expose Panel Status",
+                "type": "boolean",
+                "default": false,
+                "description": "Adds read-only contact sensors for the state of the panel itself: armed, alarm in progress, tamper, fault, mains power missing, battery problem, connection problem. Open means the condition is on. Off by default because everything connected to HomeKit, Matter or MQTT can then see whether the alarm is armed. It never arms or disarms."
+            },
             "exposeOutputs": {
                 "title": "Expose These Outputs Anyway",
                 "description": "Outputs of a category the plugin does not recognize (GEN such as sirens, alarm bridges, indicators or door strikes; IRR irrigation; no category) are not exposed to HomeKit, Matter or MQTT and cannot be controlled. Add an output here only if it is safe to switch it from voice assistants, scenes and automations (\"turn off all the lights\" included). The startup log lists the hidden outputs with the exact entry to add.",
@@ -228,10 +234,10 @@
                 "type": "array",
                 "items": {
                     "type": "string",
-                    "pattern": "^[0-9]+$|^sensor_system_temp_(in|out)$"
+                    "pattern": "^[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$"
                 },
                 "default": [],
-                "description": "Numeric DOMUS sensor IDs (hides all three readings) or sensor_system_temp_in / sensor_system_temp_out for the panel's own temperatures"
+                "description": "Numeric DOMUS sensor IDs (hides all three readings) or sensor_system_temp_in / sensor_system_temp_out for the panel's own temperatures; with Expose Panel Status also sensor_system_armed, _alarm, _tamper, _fault, _mains, _battery, _connection"
             },
             "excludeScenarios": {
                 "title": "Excluded Scenarios",
@@ -297,7 +303,7 @@
                             "type": "string",
                             "required": true,
                             "placeholder": "zone_18",
-                            "pattern": "^(zone|light|cover|gate|thermostat|scenario|sensor_(temp|hum|light|motion|contact))_[A-Za-z0-9_-]+$|^sensor_system_temp_(in|out)$",
+                            "pattern": "^(zone|light|cover|gate|thermostat|scenario|sensor_(temp|hum|light|motion|contact))_[A-Za-z0-9_-]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$",
                             "description": "ID as printed by the startup log and written in klares4-devices.json (also sensor_system_temp_in / sensor_system_temp_out for the panel's own temperatures)"
                         },
                         "name": {
@@ -360,7 +366,7 @@
                             "type": "string",
                             "required": true,
                             "placeholder": "light_18",
-                            "pattern": "^(zone|light|cover|gate|thermostat|output|scenario)_[0-9]+$|^sensor_((temp|hum|light)_)?[0-9]+$|^sensor_system_temp_(in|out)$",
+                            "pattern": "^(zone|light|cover|gate|thermostat|output|scenario)_[0-9]+$|^sensor_((temp|hum|light)_)?[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$",
                             "description": "ID as printed by the startup log and written in klares4-devices.json. For DOMUS sensors sensor_<id> works too: the name applies to temperature, humidity and light. For the panel's own temperatures use sensor_system_temp_in / sensor_system_temp_out (the name is used as written)."
                         },
                         "name": {
@@ -683,7 +689,7 @@
                                             "deviceId": {
                                                 "title": "Device ID",
                                                 "type": "string",
-                                                "pattern": "^(light_|cover_|gate_|zone_|thermostat_|scenario_)[0-9]+$|^sensor_(temp|hum|light)_[0-9]+$|^sensor_system_temp_(in|out)$"
+                                                "pattern": "^(light_|cover_|gate_|zone_|thermostat_|scenario_)[0-9]+$|^sensor_(temp|hum|light)_[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$"
                                             },
                                             "deviceName": {
                                                 "title": "Device Name",
@@ -958,6 +964,16 @@
                                     "flex": "1 1 200px"
                                 }
                             ]
+                        }
+                    ]
+                },
+                {
+                    "type": "fieldset",
+                    "title": "Panel Status",
+                    "expandable": false,
+                    "items": [
+                        {
+                            "key": "exposePanelStatus"
                         }
                     ]
                 },
