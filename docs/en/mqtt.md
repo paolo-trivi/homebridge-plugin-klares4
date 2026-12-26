@@ -28,7 +28,7 @@ The log shows the broker only as `scheme://host:port`, without user or password.
 | `<prefix>/<room>/<type>/<id>/set` | broker → plugin | The same with `roomMapping` on: executed only if the device belongs to that room |
 | `<prefix>/status` | plugin → broker | Availability, always retained |
 
-- `<type>` is `light`, `cover`, `thermostat`, `sensor`, `zone` or `scenario`. Devices without a room (the panel's own temperatures) use the room-less topic.
+- `<type>` is `light`, `cover`, `thermostat`, `sensor`, `zone` or `scenario`. Devices without a room (the panel's own sensors) use the room-less topic.
 - The slug is made from the device name. Two devices that give the same slug (`Bathroom Light` and `bathroom light`), or a name with no letters or digits, are each published under their device ID (`.../light/light_6/state`) with one warning; the shared retained topic is cleared. Devices that do not collide keep their topic. Consumers that read a colliding device by name must switch to the ID topic (or give the devices distinct names).
 - Room names containing `+`, `#` or `/` are published with `_` in their place.
 - Devices excluded with the `exclude*` lists or hidden by the exposure policy are not published (retained topics left by earlier versions are not cleared: delete them on the broker).
@@ -43,11 +43,13 @@ Every payload carries `id`, `name`, `type` and an ISO `timestamp`, plus:
 | light | `on`, `brightness` (0-100), `dimmable` |
 | cover | `position` (0-100), `state` (`opening`, `closing`, `stopped`) |
 | thermostat | `currentTemperature`, `targetTemperature`, `mode` (`off`, `heat`, `cool`, `auto`), `humidity` when known |
-| sensor | `sensorType`, `value`, `unit` |
+| sensor | `sensorType`, `value`, `unit`; panel status sensors also `codes` |
 | zone | `open`, `armed`, `fault`, `bypassed`, `tampered` |
 | scenario | `active` |
 
 A gate publishes the generic shape `{"active": false}`, which is not a real state. `tampered` (added in 2.3.0, after `bypassed`; every earlier field keeps its name, value and order) is the tamper flag of the zone; like the other zone flags it is `false` until the panel reports it.
+
+With `exposePanelStatus`, the `sensor_system_*` status sensors have `sensorType` `contact`, `value` `1` when the condition is on and `0` when it is not, and `codes`, a list of the raw panel codes (`["PS_MISS"]`; for `sensor_system_armed` always one code, `["D"]` when disarmed). Other sensors have no `codes`.
 
 ## Availability: `<prefix>/status`
 

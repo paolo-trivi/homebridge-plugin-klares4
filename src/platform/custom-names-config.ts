@@ -1,3 +1,4 @@
+import { isSystemSensorId } from '../device-id';
 import { cite, ConfigIssues, hasOwn, isPlainObject, setOwn, typeName } from './config-values';
 
 /**
@@ -33,16 +34,24 @@ export type CustomNamesConfig = Partial<CustomNamesMap> | CustomNameEntry[];
  * Output-like devices share one namespace on the panel, so every output family
  * (and the generic `output_` form written by the KSA import) maps to `outputs`.
  * A DOMUS sensor name is its base name, applied to all three of its readings.
- * The panel's own temperature sensors have no numeric ID: they are keyed by
+ * The panel's own sensors have no numeric ID: they are keyed by
  * their full device ID (the same value the exclusion list compares).
  */
 const CATEGORY_BY_PREFIX: Array<[RegExp, keyof CustomNamesMap]> = [
     [/^zone_(\d+)$/, 'zones'],
     [/^(?:light|cover|gate|thermostat|output)_(\d+)$/, 'outputs'],
     [/^sensor_(?:(?:temp|hum|light)_)?(\d+)$/, 'sensors'],
-    [/^(sensor_system_temp_(?:in|out))$/, 'sensors'],
     [/^scenario_(\d+)$/, 'scenarios'],
 ];
+
+function nameSlot(deviceId: string): { category: keyof CustomNamesMap; id: string } | undefined {
+    if (isSystemSensorId(deviceId)) return { category: 'sensors', id: deviceId };
+    for (const [pattern, category] of CATEGORY_BY_PREFIX) {
+        const id = pattern.exec(deviceId)?.[1];
+        if (id !== undefined) return { category, id };
+    }
+    return undefined;
+}
 
 function emptyMap(): CustomNamesMap {
     return { zones: {}, outputs: {}, sensors: {}, scenarios: {} };
@@ -131,9 +140,9 @@ function parseArrayForm(configured: unknown[], issues: ConfigIssues): ParsedCust
             issues.warn(where, `the name of ${cite(deviceId)} must be a non-empty string, received ${typeName(entry.name)}; ignoring the row`);
             return;
         }
-        for (const [pattern, category] of CATEGORY_BY_PREFIX) {
-            const id = pattern.exec(deviceId)?.[1];
-            if (id === undefined) continue;
+        const slot = nameSlot(deviceId);
+        if (slot) {
+            const { category, id } = slot;
             const previous = hasOwn(map[category], id) ? map[category][id] : undefined;
             if (previous !== undefined && previous !== name) {
                 issues.warn(where, `${cite(deviceId)} is named more than once; the last name wins`);
@@ -175,11 +184,8 @@ export function normalizeCustomNames(
 
 /** `category:id` of the name slot a device ID is looked up in, or undefined for an ID no name applies to. */
 export function customNameSlot(deviceId: string): string | undefined {
-    for (const [pattern, category] of CATEGORY_BY_PREFIX) {
-        const match = pattern.exec(deviceId);
-        if (match) return `${category}:${match[1]}`;
-    }
-    return undefined;
+    const slot = nameSlot(deviceId);
+    return slot && `${slot.category}:${slot.id}`;
 }
 
 /** Lookup restricted to own properties: a panel ID such as `constructor` names nothing. */
@@ -218,10 +224,6 @@ export function mergeCustomNames(
         additions[category] = missing;
     }
     return [...rows, ...toCustomNameEntries(additions)];
-}
-
-export function isSystemSensorId(id: string): boolean {
-    return id === 'sensor_system_temp_in' || id === 'sensor_system_temp_out';
 }
 
 /** Array form of a category map, as written back to `config.json` (KSA import). */

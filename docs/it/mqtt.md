@@ -28,7 +28,7 @@ Il log mostra il broker solo come `scheme://host:port`, senza utente né passwor
 | `<prefix>/<room>/<type>/<id>/set` | broker → plugin | Lo stesso con `roomMapping` attivo: eseguito solo se il dispositivo appartiene a quella stanza |
 | `<prefix>/status` | plugin → broker | Disponibilità, sempre retained |
 
-- `<type>` è `light`, `cover`, `thermostat`, `sensor`, `zone` o `scenario`. I dispositivi senza stanza (le temperature della centrale stessa) usano il topic senza stanza.
+- `<type>` è `light`, `cover`, `thermostat`, `sensor`, `zone` o `scenario`. I dispositivi senza stanza (i sensori della centrale stessa) usano il topic senza stanza.
 - Lo slug è ricavato dal nome del dispositivo. Due dispositivi che producono lo stesso slug (`Bathroom Light` e `bathroom light`), o un nome senza lettere né cifre, vengono pubblicati ciascuno con il proprio ID dispositivo (`.../light/light_6/state`) con un warning; il topic retained condiviso viene cancellato. I dispositivi che non collidono mantengono il loro topic. I consumatori che leggono per nome un dispositivo in collisione devono passare al topic con l'ID (oppure dare ai dispositivi nomi distinti).
 - I nomi delle stanze che contengono `+`, `#` o `/` vengono pubblicati con `_` al loro posto.
 - I dispositivi esclusi con le liste `exclude*` o nascosti dalla politica di esposizione non vengono pubblicati (i topic retained lasciati dalle versioni precedenti non vengono cancellati: eliminali sul broker).
@@ -43,11 +43,13 @@ Ogni payload contiene `id`, `name`, `type` e un `timestamp` ISO, più:
 | light | `on`, `brightness` (0-100), `dimmable` |
 | cover | `position` (0-100), `state` (`opening`, `closing`, `stopped`) |
 | thermostat | `currentTemperature`, `targetTemperature`, `mode` (`off`, `heat`, `cool`, `auto`), `humidity` quando nota |
-| sensor | `sensorType`, `value`, `unit` |
+| sensor | `sensorType`, `value`, `unit`; i sensori di stato della centrale anche `codes` |
 | zone | `open`, `armed`, `fault`, `bypassed`, `tampered` |
 | scenario | `active` |
 
 Un cancello pubblica la forma generica `{"active": false}`, che non è uno stato reale. `tampered` (aggiunto nella 2.3.0, dopo `bypassed`; ogni campo precedente conserva nome, valore e ordine) è il flag di manomissione della zona; come gli altri flag della zona vale `false` finché la centrale non lo riporta.
+
+Con `exposePanelStatus`, i sensori di stato `sensor_system_*` hanno `sensorType` `contact`, `value` `1` quando la condizione è presente e `0` quando non lo è, e `codes`, l'elenco dei codici grezzi della centrale (`["PS_MISS"]`; per `sensor_system_armed` sempre un codice, `["D"]` quando è disinserita). Gli altri sensori non hanno `codes`.
 
 ## Disponibilità: `<prefix>/status`
 

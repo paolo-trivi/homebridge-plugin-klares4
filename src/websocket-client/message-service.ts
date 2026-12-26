@@ -4,6 +4,7 @@ import type { KseniaMessage, OutputOptIn, ScenarioOptIn } from '../types';
 import type { CommandService } from './command-service';
 import { DiscoveryReadHandler } from './discovery-read-handler';
 import { ThermostatReadHandler } from './thermostat-read-handler';
+import type { PanelStatusUpdater } from './panel-status-updater';
 import type { ThermostatStatusUpdater } from './thermostat-status-updater';
 import { StatusUpdater } from './status-updater';
 import { SystemTemperatureUpdater } from './system-temperature-updater';
@@ -32,6 +33,8 @@ interface MessageServiceDeps {
     exposeScenarios?: readonly ScenarioOptIn[];
     statusUpdater: StatusUpdater;
     systemTemperatureUpdater: SystemTemperatureUpdater;
+    /** Present only with `exposePanelStatus`. */
+    panelStatusUpdater?: PanelStatusUpdater;
     thermostatStatusUpdater: ThermostatStatusUpdater;
     commandService: CommandService;
     routeMessage: (message: KseniaMessage) => void;
@@ -142,6 +145,7 @@ export class MessageService {
         this.deps.onLoginCompleted();
         // Every login re-reads the whole configuration: a new discovery sync starts here.
         this.deps.callbacks.onSyncStarted?.();
+        this.deps.panelStatusUpdater?.startSync();
         this.deps.commandService.requestSystemData().catch((error: unknown): void => {
             this.deps.log.error(
                 'Error requesting system data:',
@@ -305,6 +309,7 @@ export class MessageService {
         }
         if (zones) section('STATUS_ZONES', () => this.deps.statusUpdater.updateZoneStatuses(zones));
         if (system) section('STATUS_SYSTEM', () => this.deps.systemTemperatureUpdater.updateSystemTemperatures(system));
+        if (system) section('STATUS_SYSTEM panel status', () => this.deps.panelStatusUpdater?.updatePanelStatus(system));
     }
 }
 

@@ -1,6 +1,6 @@
 import type { Logger } from 'homebridge';
 import type { KseniaDevice } from '../types';
-import { isOutputLikeDevice, stripDevicePrefix } from '../device-id';
+import { isOutputLikeDevice, isSystemSensorId, stripDevicePrefix } from '../device-id';
 import type {
     Lares4Config,
     MatterDeviceOverride,
@@ -9,7 +9,7 @@ import type {
     ResolvedMatterPolicy,
 } from './types';
 import { ConfigIssues, hasOwn } from './config-values';
-import { isSystemSensorId, lookupCustomName, normalizeCustomNames, type CustomNamesMap } from './custom-names-config';
+import { lookupCustomName, normalizeCustomNames, type CustomNamesMap } from './custom-names-config';
 import { EXCLUSION_LISTS, normalizeExclusionList, type ExclusionKey } from './exclusion-lists';
 import { resolveRuntimeConfig, type RuntimeConfig } from './runtime-config';
 
@@ -203,7 +203,7 @@ export class DiscoveryService {
 
         if (device.type === 'sensor') {
             const sensorName = lookupCustomName(customNames.sensors, id);
-            // A panel temperature sensor is a single reading: its name is used as-is.
+            // A sensor of the panel itself is a single reading: its name is used as-is.
             if (sensorName && isSystemSensorId(id)) return sensorName;
             if (sensorName) {
                 if (device.id.includes('_temp_')) return `${sensorName} - Temperatura`;

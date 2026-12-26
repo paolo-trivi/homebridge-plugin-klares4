@@ -1,3 +1,4 @@
+import { isSystemSensorId } from '../device-id';
 import { cite, ConfigIssues, typeName } from './config-values';
 
 /** The four `exclude*` config keys and the device-ID families each one accepts. */
@@ -10,8 +11,6 @@ export const EXCLUSION_LISTS = {
 
 export type ExclusionKey = keyof typeof EXCLUSION_LISTS;
 
-/** The panel's own temperature sensors have no numeric ID: they are listed by full ID. */
-const SYSTEM_SENSOR_ID = /^sensor_system_temp_(?:in|out)$/;
 const NUMERIC_ID = /^\d+$/;
 
 /** `"05"` and `5` name the same panel ID; a leading zero must not hide a mismatch. */
@@ -31,7 +30,7 @@ function toId(key: ExclusionKey, entry: unknown): string | undefined {
         return undefined;
     }
     if (NUMERIC_ID.test(text)) return canonicalNumber(text);
-    if (key === 'excludeSensors' && SYSTEM_SENSOR_ID.test(text)) return text;
+    if (key === 'excludeSensors' && isSystemSensorId(text)) return text;
     const id = EXCLUSION_LISTS[key].family.exec(text)?.[1];
     return id !== undefined ? canonicalNumber(id) : undefined;
 }

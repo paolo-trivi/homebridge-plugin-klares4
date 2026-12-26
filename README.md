@@ -46,6 +46,7 @@ If you already run Home Assistant, both options are valid; this plugin is the si
 - **Security zones** as contact sensors, with bypass and tamper status.
 - **Lights** (on/off, and brightness for dimmers), **covers** (position), **gates** (momentary), **scenarios** (momentary switches) and **thermostats** (Off/Heat/Cool/Auto).
 - **Environmental sensors**: temperature, humidity and light from the DOMUS bus, plus the panel's own internal and external temperatures.
+- **Panel status** (opt-in): armed, alarm, tamper, fault, mains power, battery and connection as read-only contact sensors. See [Panel status](#panel-status).
 - **Fail-closed exposure**: only what the plugin recognizes is exposed; sirens, irrigation, indicators and unknown scenarios stay hidden until you opt them in one by one. See [Exposure policy](#exposure-policy-fail-closed).
 - **Verified command outcomes**: a command counts as done only when the panel acknowledges it or its realtime state confirms it; refusals and timeouts reach HomeKit, Matter and MQTT as errors.
 - **Matter** through Homebridge 2.x, with native Thermostats, automatic recovery and stable identities.
@@ -144,6 +145,7 @@ How values are read:
 | `coverStepSize` | integer | 5 | 1..20 | Percentage moved at each animation step while a cover travels in HomeKit. HomeKit (HAP) only |
 | `scenarioAutoOffDelay` | integer | 500 | 100..5000 | Milliseconds before a scenario switch, or a gate, returns to Off after it was triggered |
 | `exposePartialArmScenarios` | boolean | false | — | Exposes partial-arm scenarios (category `PARTIAL`). Off by default: they are neither exposed nor runnable, like ARM/DISARM scenarios, which are never exposed. Turn it on only if you accept that anyone who can operate the switch (voice assistants, scenes, automations, MQTT) can partially arm the alarm without a PIN prompt |
+| `exposePanelStatus` | boolean | false | — | Read-only contact sensors for the state of the panel itself: armed, alarm, tamper, fault, mains power, battery, connection. Off by default: everything connected to HomeKit, Matter or MQTT can then see whether the alarm is armed. See [Panel status](#panel-status) |
 | `exposeOutputs` | array | [] | — | Outputs of an unrecognized category to expose anyway: `[{ outputId, exposeAs }]`, `outputId` the numeric output ID, `exposeAs` only `"light"` (what an empty value means). See [Exposure policy](#exposure-policy-fail-closed) |
 | `exposeScenarios` | array | [] | — | Scenarios of an unknown category to expose anyway: `[{ scenarioId }]`. Never exposes ARM/DISARM; PARTIAL follows `exposePartialArmScenarios` only |
 | `devicesSummaryDelay` | integer | 2000 | 500..10000 | Milliseconds to wait before the device summary is printed in the log |
@@ -240,6 +242,24 @@ When something is excluded or hidden, its cached accessory is removed from HomeK
 #### Unsupported entity types
 
 Irrigation (`IRR`), indicators and status LEDs (`GEN`, mode `S`), sirens (`GEN`, mode `AT`) and alarm bridges (`GEN`, mode `A`) have no dedicated accessory. They are **not exposed by default**; if you decide it is safe, `exposeOutputs` exposes one as a plain on/off light. There is no plan for dedicated accessory types: tell us in an issue if you need one.
+
+#### Panel status
+
+With `exposePanelStatus` the plugin adds seven read-only contact sensors for the state of the panel itself. **Open means the condition is on**, closed means it is not. No command arms, disarms or resets anything.
+
+| Device ID | Open when |
+|---|---|
+| `sensor_system_armed` | The panel is armed, fully or partially |
+| `sensor_system_alarm` | An alarm is in progress |
+| `sensor_system_tamper` | The panel reports a tamper |
+| `sensor_system_fault` | The panel reports any fault |
+| `sensor_system_mains` | Mains power is missing (`PS_MISS`) |
+| `sensor_system_battery` | Battery or charger problem (`LOW_BATT`, `BAD_BATT`, `PS_FAULT`) |
+| `sensor_system_connection` | Ethernet, Internet or GSM problem (`LAN_ETH`, `REM_ETH`, `MOBILE`) |
+
+The names are in Italian by default: change them with `customNames`. On MQTT the payload also carries `codes`, the raw codes of the panel (`["D"]` disarmed, `["P"]` partially armed, `["PS_MISS"]`). A sensor appears only after the panel has reported its field. While the panel is unreachable the sensors keep their last state.
+
+Disarmed and partially armed were observed on a real panel. The full-arm code and the lists during a real alarm, tamper or fault were not: any arming code other than `D` counts as armed, and an unknown fault code turns on the general fault only. Do not use these sensors as your only alarm notification.
 
 ### Supported accessory types
 
@@ -504,6 +524,7 @@ Se usi già Home Assistant, entrambe le opzioni sono valide; questo plugin è la
 - **Zone di sicurezza** come sensori di contatto, con stato di bypass e manomissione.
 - **Luci** (on/off, e luminosità per i dimmer), **tapparelle** (posizione), **cancelli** (impulso), **scenari** (interruttori a impulso) e **termostati** (Off/Heat/Cool/Auto).
 - **Sensori ambientali**: temperatura, umidità e luminosità dal bus DOMUS, più le temperature interna ed esterna della centrale.
+- **Stato della centrale** (da attivare): inserita, allarme, manomissione, guasto, rete elettrica, batteria e connessione come sensori di contatto in sola lettura. Vedi [Stato della centrale](#stato-della-centrale).
 - **Esposizione fail-closed**: viene esposto solo ciò che il plugin riconosce; sirene, irrigazione, indicatori e scenari sconosciuti restano nascosti finché non li riattivi uno per uno. Vedi [Politica di esposizione](#politica-di-esposizione-fail-closed).
 - **Esiti dei comandi verificati**: un comando è riuscito solo quando la centrale lo conferma o lo stato realtime lo conferma; rifiuti e timeout arrivano a HomeKit, Matter e MQTT come errori.
 - **Matter** tramite Homebridge 2.x, con Thermostat nativi, recupero automatico e identità stabili.
@@ -602,6 +623,7 @@ Come vengono letti i valori:
 | `coverStepSize` | integer | 5 | 1..20 | Percentuale di movimento a ogni passo di animazione mentre una tapparella si muove in HomeKit. Solo HomeKit (HAP) |
 | `scenarioAutoOffDelay` | integer | 500 | 100..5000 | Millisecondi prima che l'interruttore di uno scenario, o un cancello, torni a Off dopo l'attivazione |
 | `exposePartialArmScenarios` | boolean | false | — | Espone gli scenari di inserimento parziale (categoria `PARTIAL`). Disattivato di default: non sono né esposti né eseguibili, come gli scenari ARM/DISARM, che non vengono mai esposti. Attivalo solo se accetti che chiunque possa azionare l'interruttore (assistenti vocali, scene, automazioni, MQTT) possa inserire parzialmente l'allarme senza che venga chiesto il PIN |
+| `exposePanelStatus` | boolean | false | — | Sensori di contatto in sola lettura per lo stato della centrale: inserita, allarme, manomissione, guasto, rete elettrica, batteria, connessione. Disattivato di default: tutto ciò che è collegato a HomeKit, Matter o MQTT può vedere se l'allarme è inserito. Vedi [Stato della centrale](#stato-della-centrale) |
 | `exposeOutputs` | array | [] | — | Uscite di categoria non riconosciuta da esporre comunque: `[{ outputId, exposeAs }]`, `outputId` l'ID numerico dell'uscita, `exposeAs` solo `"light"` (ciò che significa un valore vuoto). Vedi [Politica di esposizione](#politica-di-esposizione-fail-closed) |
 | `exposeScenarios` | array | [] | — | Scenari di categoria sconosciuta da esporre comunque: `[{ scenarioId }]`. Non espone mai ARM/DISARM; PARTIAL segue solo `exposePartialArmScenarios` |
 | `devicesSummaryDelay` | integer | 2000 | 500..10000 | Millisecondi di attesa prima che il riepilogo dei dispositivi venga stampato nel log |
@@ -698,6 +720,24 @@ Quando un dispositivo è escluso o nascosto, il suo accessorio in cache viene ri
 #### Tipi di entità non supportati
 
 Irrigazione (`IRR`), indicatori e LED di stato (`GEN`, modo `S`), sirene (`GEN`, modo `AT`) e ponti allarme (`GEN`, modo `A`) non hanno un accessorio dedicato. **Non sono esposti di default**; se decidi che è sicuro, `exposeOutputs` espone un'uscita come semplice luce on/off. Non sono previsti tipi di accessorio dedicati: se ti serve, scrivilo in una issue.
+
+#### Stato della centrale
+
+Con `exposePanelStatus` il plugin aggiunge sette sensori di contatto in sola lettura per lo stato della centrale. **Aperto vuol dire che la condizione è presente**, chiuso che non lo è. Nessun comando inserisce, disinserisce o ripristina qualcosa.
+
+| ID dispositivo | Aperto quando |
+|---|---|
+| `sensor_system_armed` | La centrale è inserita, del tutto o in parte |
+| `sensor_system_alarm` | C'è un allarme in corso |
+| `sensor_system_tamper` | La centrale segnala una manomissione |
+| `sensor_system_fault` | La centrale segnala un guasto qualsiasi |
+| `sensor_system_mains` | Manca la rete elettrica (`PS_MISS`) |
+| `sensor_system_battery` | Problema di batteria o caricabatteria (`LOW_BATT`, `BAD_BATT`, `PS_FAULT`) |
+| `sensor_system_connection` | Problema di Ethernet, Internet o GSM (`LAN_ETH`, `REM_ETH`, `MOBILE`) |
+
+I nomi predefiniti sono in italiano: si cambiano con `customNames`. Su MQTT il payload contiene anche `codes`, i codici grezzi della centrale (`["D"]` disinserita, `["P"]` inserita in parte, `["PS_MISS"]`). Un sensore compare solo dopo che la centrale ha riportato il suo campo. Mentre la centrale non è raggiungibile i sensori mantengono l'ultimo stato.
+
+Disinserita e inserita in parte sono state osservate su una centrale reale. Il codice dell'inserimento totale e gli elenchi durante un allarme, una manomissione o un guasto reali no: qualsiasi codice di inserimento diverso da `D` vale come inserita, e un codice di guasto sconosciuto attiva solo il guasto generale. Non usare questi sensori come unico avviso di allarme.
 
 ### Tipi di accessori supportati
 

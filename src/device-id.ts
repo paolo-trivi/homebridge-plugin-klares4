@@ -16,8 +16,37 @@ export type DeviceIdPrefix = (typeof DEVICE_ID_PREFIXES)[number];
 
 const DEVICE_ID_PREFIXES_BY_LENGTH = [...DEVICE_ID_PREFIXES].sort((a, b) => b.length - a.length);
 
+/** The panel's own temperatures (`STATUS_SYSTEM.TEMP`). */
+const SYSTEM_TEMPERATURE_IDS = ['sensor_system_temp_in', 'sensor_system_temp_out'] as const;
+
+/** The state of the panel itself, exposed only with `exposePanelStatus`. */
+export const PANEL_STATUS_SENSOR_IDS = [
+    'sensor_system_armed',
+    'sensor_system_alarm',
+    'sensor_system_tamper',
+    'sensor_system_fault',
+    'sensor_system_mains',
+    'sensor_system_battery',
+    'sensor_system_connection',
+] as const;
+
+export type PanelStatusSensorId = (typeof PANEL_STATUS_SENSOR_IDS)[number];
+
+const PANEL_STATUS_IDS: ReadonlySet<string> = new Set(PANEL_STATUS_SENSOR_IDS);
+const SYSTEM_SENSOR_IDS: ReadonlySet<string> = new Set([...SYSTEM_TEMPERATURE_IDS, ...PANEL_STATUS_SENSOR_IDS]);
+
+export function isPanelStatusSensorId(deviceId: string): deviceId is PanelStatusSensorId {
+    return PANEL_STATUS_IDS.has(deviceId);
+}
+
+/** The panel's own sensors have no numeric ID: config lists and names use their full ID. */
+export function isSystemSensorId(deviceId: string): boolean {
+    return SYSTEM_SENSOR_IDS.has(deviceId);
+}
+
 export const ROOM_MAPPING_DEVICE_ID_PATTERN =
-    '^(light_|cover_|gate_|zone_|thermostat_|scenario_)[0-9]+$|^sensor_(temp|hum|light)_[0-9]+$|^sensor_system_temp_(in|out)$';
+    '^(light_|cover_|gate_|zone_|thermostat_|scenario_)[0-9]+$|^sensor_(temp|hum|light)_[0-9]+$'
+    + '|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$';
 
 export function parseDeviceId(deviceId: string): { prefix: DeviceIdPrefix | null; rawId: string } {
     for (const prefix of DEVICE_ID_PREFIXES_BY_LENGTH) {
