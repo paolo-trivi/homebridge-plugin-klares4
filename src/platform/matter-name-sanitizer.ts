@@ -7,8 +7,8 @@
  * The output is an *intersection* of three constraints:
  *
  *  - Matter spec §1.7.7.1 — nodeLabel/Basic.nodeLabel: string, max 32. Homebridge
- *    and matter.js count it in UTF-16 code units (see `NameLengthUnit`), and
- *    Homebridge cuts a longer displayName at 32 units, possibly mid-character.
+ *    2.5.1 and matter.js 0.18.1 count it in UTF-8 bytes (see `NameLengthUnit`):
+ *    Homebridge cuts a longer displayName, matter.js refuses a longer update.
  *  - HAP-NodeJS `checkName` rule (Apple HomeKit naming guidance):
  *      ^[\p{L}\p{N}][\p{L}\p{N}’ '.,-]*[\p{L}\p{N}’]$
  *  - Empirical Alexa/Google tolerance — both controllers happily accept the
@@ -16,23 +16,23 @@
  *    for the wider Matter ecosystem.
  *
  * The character allowlist lives in `src/display-name.ts` (shared with the HAP
- * naming path); this module owns the Matter-specific 32-char budget, the
+ * naming path); this module owns the Matter-specific 32-byte budget, the
  * collision suffix table and the collision-resolution registry.
  */
 
-import { cleanDisplayName, truncateDisplayName } from '../display-name';
+import { cleanDisplayName, truncateDisplayName, utf8Length } from '../display-name';
 
-/** In UTF-16 code units, like `string.length`. */
+/** In UTF-8 bytes. */
 const MAX_NAME_LENGTH = 32;
 
 function truncate(name: string, maxLength: number): string {
-    return truncateDisplayName(name, maxLength, 'utf16');
+    return truncateDisplayName(name, maxLength, 'utf8');
 }
 
 export function isValidMatterAccessoryName(name: string): boolean {
     return typeof name === 'string'
         && name.length > 0
-        && name.length <= MAX_NAME_LENGTH
+        && utf8Length(name) <= MAX_NAME_LENGTH
         && /^[\p{L}\p{N}][\p{L}\p{N}’ '.,-]*$/u.test(name)
         && name.normalize('NFKC') === name;
 }
@@ -47,13 +47,13 @@ export function sanitizeMatterAccessoryName(name: string, fallback = 'Device'): 
 }
 
 function clean(raw: string): string {
-    return cleanDisplayName(raw, MAX_NAME_LENGTH, 'utf16');
+    return cleanDisplayName(raw, MAX_NAME_LENGTH, 'utf8');
 }
 
 /**
  * Italian, HomeKit-safe collision suffix per Lares4 device type.
- * Abbreviations chosen so even the longest sanitised name (32 units) + suffix
- * stays within the 32-unit Matter limit when the head is itself reasonable.
+ * Abbreviations chosen so even the longest sanitised name (32 bytes) + suffix
+ * stays within the 32-byte Matter limit when the head is itself reasonable.
  * For pathologically long names the head is truncated, never the suffix.
  */
 const TYPE_SUFFIX: Record<string, string> = {
@@ -108,7 +108,7 @@ export function buildTypedSuffix(name: string, deviceType: string | undefined): 
     if (nameAlreadyMentions(name, suffix)) return null;
 
     const tail = `${SUFFIX_SEPARATOR}${suffix}`;
-    const maxNameLen = MAX_NAME_LENGTH - tail.length;
+    const maxNameLen = MAX_NAME_LENGTH - utf8Length(tail);
     if (maxNameLen <= 0) return null;
     const head = truncate(name, maxNameLen);
     if (!head) return null;
@@ -119,7 +119,7 @@ export function buildUuidFallbackSuffix(name: string, uuid: string, tagLength = 
     const compactId = uuid.normalize('NFKC').replace(/[\p{P}\p{S}\s_]+/gu, '');
     const tag = compactId.slice(-tagLength) || 'id';
     const tail = `${SUFFIX_SEPARATOR}${tag}`;
-    const maxNameLen = MAX_NAME_LENGTH - tail.length;
+    const maxNameLen = MAX_NAME_LENGTH - utf8Length(tail);
     if (maxNameLen <= 0) return truncate(name, MAX_NAME_LENGTH);
     const head = truncate(name, maxNameLen);
     return `${head}${tail}`;
@@ -143,10 +143,12 @@ export function buildFullIdFallbackName(base: string, uuid: string, isFree: (can
     const full = buildUuidFallbackSuffix(base, uuid, Math.max(1, uuid.length));
     if (isFree(full)) return full;
     const compactId = uuid.normalize('NFKC').replace(/[\p{P}\p{S}\s_]+/gu, '') || 'id';
-    const tag = Array.from(compactId).slice(-(MAX_NAME_LENGTH - 10)).join('');
+    const idCharacters = Array.from(compactId);
+    while (utf8Length(idCharacters.join('')) > MAX_NAME_LENGTH - 10) idCharacters.shift();
+    const tag = idCharacters.join('');
     for (let sequence = 2; ; sequence += 1) {
         const tail = ` ${sequence}${SUFFIX_SEPARATOR}${tag}`;
-        const candidate = `${truncate(base, Math.max(0, MAX_NAME_LENGTH - tail.length))}${tail}`.trim();
+        const candidate = `${truncate(base, Math.max(0, MAX_NAME_LENGTH - utf8Length(tail)))}${tail}`.trim();
         if (isFree(candidate)) return candidate;
     }
 }

@@ -8,7 +8,7 @@
  *    `Name` characteristic within the HAP-NodeJS `checkName` rule so cached
  *    and freshly-discovered accessories stop triggering the boot-time
  *    "invalid 'Name' characteristic" warning.
- *  - Matter accessories (`platform/matter-name-sanitizer.ts`, 32 UTF-16 units
+ *  - Matter accessories (`platform/matter-name-sanitizer.ts`, 32 UTF-8 bytes
  *    per Matter spec §1.7.7.1 nodeLabel) — reuses `cleanDisplayName` so both
  *    ecosystems always derive the *same* words from the same Lares4 label.
  *
@@ -54,12 +54,16 @@ export const HAP_MAX_NAME_LENGTH = 64;
 
 /**
  * How a length limit is counted. HAP names count characters (code points).
- * Matter strings count UTF-16 code units, as Homebridge (`value.length`,
- * AccessoryManager.js:808-818) and matter.js (`value.length`,
- * @matter/node/dist/cjs/behavior/state/validation/constraint.js:162) do: a
- * letter outside the BMP takes two.
+ * Matter strings count UTF-8 bytes, as the specification says: Homebridge 2.5.1
+ * cuts a longer name at 32 bytes and matter.js 0.18.1 refuses it. Earlier
+ * versions counted UTF-16 code units, never more than the bytes, so a name that
+ * fits in bytes fits everywhere. An accented letter takes two bytes.
  */
-export type NameLengthUnit = 'code-points' | 'utf16';
+export type NameLengthUnit = 'code-points' | 'utf8';
+
+export function utf8Length(text: string): number {
+    return Buffer.byteLength(text, 'utf8');
+}
 
 /**
  * Drops trailing characters that cannot end a name. A loop, not a `[...]+$`
@@ -82,7 +86,7 @@ export function truncateDisplayName(name: string, maxLength: number, unit: NameL
     const kept: string[] = [];
     let length = 0;
     for (const character of characters) {
-        length += unit === 'utf16' ? character.length : 1;
+        length += unit === 'utf8' ? utf8Length(character) : 1;
         if (length > maxLength) break;
         kept.push(character);
     }

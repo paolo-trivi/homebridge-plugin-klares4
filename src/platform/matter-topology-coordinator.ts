@@ -55,7 +55,7 @@ export class MatterTopologyCoordinator {
     private readonly states = new Map<string, MatterPublicationState>();
     /**
      * Last accessory object handed to (or restored by) Homebridge per UUID.
-     * Homebridge 2.4 `unregisterPlatformAccessories` reads
+     * Up to 2.5.0 Homebridge's `unregisterPlatformAccessories` reads
      * `accessory.deviceType.deviceType` before removing anything, so a bare
      * `{ UUID }` stub throws and the endpoint survives.
      */
@@ -132,7 +132,7 @@ export class MatterTopologyCoordinator {
                 // resolution is proof that it went away — only the probe below
                 // decides. With the accessory object Homebridge registered, a
                 // rejection is an anomaly worth seeing; with the bare stub it is
-                // the expected TypeError (MatterAPIImpl.js:48-50, :335-342).
+                // the expected TypeError up to Homebridge 2.5.0 (2.5.1 accepts a UUID).
                 const message = `[Matter] unregister call for ${uuid} threw, deferring to observation: ${toErrorMessage(error)}`;
                 if (known) this.log.warn(message);
                 else this.log.debug(message);
