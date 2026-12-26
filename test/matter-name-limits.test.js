@@ -1,7 +1,7 @@
 'use strict';
 
 // MAT-12: the Matter name limit is counted as Homebridge and matter.js count
-// it (UTF-16 code units), never splits a character, and cleaning a hostile
+// it (UTF-8 bytes since Homebridge 2.5.1), never splits a character, and cleaning a hostile
 // name takes linear time. MAT-16: the voice analysis normalizes each name once.
 
 const test = require('node:test');
@@ -16,28 +16,43 @@ const { realMatterStackSession } = require('./fixtures/real-matter-stack.js');
 
 const silentLog = () => ({ info() {}, warn() {}, error() {}, debug() {}, success() {} });
 // U+20000 (CJK Extension B): a letter (\p{L}) outside the BMP that NFKC leaves
-// alone; two UTF-16 units per character.
+// alone; four UTF-8 bytes per character.
 const ASTRAL = '\u{20000}';
 
+const bytes = (s) => Buffer.byteLength(s, 'utf8');
 const isWellFormed = (s) => !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s);
 
-test('MAT-12: names with letters outside the BMP fit in 32 UTF-16 units without a split character', () => {
+test('MAT-12: names with letters outside the BMP fit in 32 bytes without a split character', () => {
     for (const raw of [ASTRAL.repeat(32), `a${ASTRAL.repeat(31)}`, `Sala ${ASTRAL.repeat(20)} est`]) {
         const name = sanitizeMatterAccessoryName(raw, 'zone_1');
-        assert.ok(name.length <= 32, `${name.length} units`);
+        assert.ok(bytes(name) <= 32, `${bytes(name)} bytes`);
         assert.ok(isWellFormed(name), 'no lone surrogate');
         assert.ok(isValidMatterAccessoryName(name));
     }
-    assert.equal(isValidMatterAccessoryName(ASTRAL.repeat(17)), false, '34 units is over the limit');
+    assert.equal(isValidMatterAccessoryName(ASTRAL.repeat(9)), false, '36 bytes is over the limit');
     const typed = buildTypedSuffix(ASTRAL.repeat(16), 'zone');
-    assert.ok(typed.length <= 32 && isWellFormed(typed) && typed.endsWith(' - Sens.'));
+    assert.ok(bytes(typed) <= 32 && isWellFormed(typed) && typed.endsWith(' - Sens.'));
+});
+
+test('MAT-12: accented names stay within 32 bytes, plain ones keep their 32 characters', () => {
+    const accented = sanitizeMatterAccessoryName('Umidità più bassa della città è qui', 'zone_1');
+    assert.ok(bytes(accented) <= 32, `${bytes(accented)} bytes`);
+    assert.equal(sanitizeMatterAccessoryName('Illuminazione Soppalco Superiore', 'light_1'), 'Illuminazione Soppalco Superiore');
+    const long = 'àèìòù'.repeat(8);
+    const entries = [...computeMatterNameMap([
+        { id: 'zone_1', type: 'zone', name: long },
+        { id: 'zone_2', type: 'zone', name: `${long} bis` },
+        { id: 'zone_è'.repeat(8), type: 'zone', name: long },
+    ]).values()];
+    assert.equal(new Set(entries.map((e) => e.name.toLowerCase())).size, 3);
+    for (const { name } of entries) assert.ok(bytes(name) <= 32 && isValidMatterAccessoryName(name), name);
 });
 
 test('MAT-12: a name the map believes unique is the label Homebridge shows', { timeout: 120000 }, async (t) => {
     const stack = await realMatterStackSession(t).start();
     const devices = [
         { id: 'zone_1', type: 'zone', name: ASTRAL.repeat(40), description: '', status: { open: false } },
-        { id: 'zone_2', type: 'zone', name: `${ASTRAL.repeat(16)}x`, description: '', status: { open: false } },
+        { id: 'zone_2', type: 'zone', name: `${ASTRAL.repeat(8)}x`, description: '', status: { open: false } },
     ];
     const entries = computeMatterNameMap(devices);
     const names = [...entries.values()].map((e) => e.name);

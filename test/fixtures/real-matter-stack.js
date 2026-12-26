@@ -55,8 +55,9 @@ const hbModule = (rel) => import(pathToFileURL(path.join(HB_DIST, rel)).href);
 let modulesPromise;
 function loadModules() {
     modulesPromise ??= (async () => {
-        const [api, user, server, manager, general, main] = await Promise.all([
+        const [api, logger, user, server, manager, general, main] = await Promise.all([
             hbModule('api.js'),
+            hbModule('logger.js'),
             hbModule('user.js'),
             hbModule('matter/server.js'),
             hbModule('matter/ChildBridgeMatterManager.js'),
@@ -65,6 +66,7 @@ function loadModules() {
         ]);
         return {
             HomebridgeAPI: api.HomebridgeAPI,
+            Logger: logger.Logger,
             User: user.User,
             MatterServer: server.MatterServer,
             ChildBridgeMatterManager: manager.ChildBridgeMatterManager,
@@ -132,6 +134,8 @@ async function startRealMatterStack({ storagePath, plugin = 'homebridge-plugin-k
     if (!storagePath) throw new Error('startRealMatterStack needs a storagePath');
     const m = await loadModules();
     const hbLines = [];
+    // Some lines the tests look for are debug lines since 2.5.1 ("Attached plugin registration").
+    m.Logger.setDebugEnabled(true);
     const restoreConsole = captureConsole(hbLines);
     spyOnHostSockets();
     try {

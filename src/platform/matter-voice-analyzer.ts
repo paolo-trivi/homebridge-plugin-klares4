@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { utf8Length } from '../display-name';
 import type { KseniaDevice } from '../types';
 import type { MatterNameMapEntry } from './matter-name-map';
 
@@ -111,10 +112,10 @@ function severity(score: number): VoiceCollisionFinding['severity'] {
     return 'LOW';
 }
 
-// Lengths in UTF-16 units, as the Matter name limit is counted.
+// Lengths in UTF-8 bytes, as the Matter name limit is counted.
 function hasTruncationLoss(device: KseniaDevice, entry: MatterNameMapEntry): boolean {
-    const finalAtLimit = entry.name.length === 32 && entry.name !== entry.base;
-    const baseAtLimit = entry.base.length === 32 && device.name.normalize('NFKC').length > entry.base.length;
+    const finalAtLimit = utf8Length(entry.name) === 32 && entry.name !== entry.base;
+    const baseAtLimit = utf8Length(entry.base) === 32 && utf8Length(device.name.normalize('NFKC')) > 32;
     return finalAtLimit || baseAtLimit;
 }
 

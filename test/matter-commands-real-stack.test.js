@@ -109,7 +109,10 @@ test('MAT-08: moveToLevel on a dimmer that is off sends nothing to the panel', {
     assert.deepEqual(ws.calls, []);
     assert.equal(stack.read('light_3', 'onOff').onOff, false);
 
+    // Lit on the panel, and so on Matter: since 2.5.1 Homebridge itself drops
+    // moveToLevel while OnOff is off.
     dimmer.status.on = true;
+    await stack.api.matter.updateAccessoryState('light_3', 'onOff', { onOff: true });
     await stack.invoke('light_3', 'levelControl', 'moveToLevel', {
         level: 127, transitionTime: null, optionsMask: {}, optionsOverride: {},
     });
