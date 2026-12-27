@@ -1,17 +1,14 @@
 import type { Logger } from 'homebridge';
 import type { PanelStatusSensorId } from '../device-id';
 import { runIsolated } from '../isolation';
-import type { KseniaDevice, KseniaSensor } from '../types';
-import type { SystemTemperatureData, WebSocketClientState } from './types';
+import { PanelSensorPublisher, type PanelSensorPublisherDeps } from './panel-sensor-publisher';
+import type { SystemTemperatureData } from './types';
 
-interface PanelStatusUpdaterDeps {
-    state: WebSocketClientState;
+interface PanelStatusUpdaterDeps extends PanelSensorPublisherDeps {
     log: Logger;
-    emitDeviceDiscovered: (device: KseniaDevice) => void;
-    emitDeviceStatusUpdate: (device: KseniaDevice) => void;
 }
 
-interface Reading {
+export interface PanelStatusReading {
     active: boolean;
     codes: string[];
 }
@@ -21,7 +18,7 @@ interface PanelStatusSensor {
     name: string;
     description: string;
     /** `undefined`: the entry says nothing (usable) about this sensor. */
-    read: (system: SystemTemperatureData) => Reading | undefined;
+    read: (system: SystemTemperatureData) => PanelStatusReading | undefined;
 }
 
 /**
@@ -40,7 +37,9 @@ function readCodes(value: unknown): string[] | undefined {
     return [...new Set(codes)];
 }
 
-function fromList(field: 'ALARM' | 'TAMPER' | 'FAULT', only?: readonly string[]): PanelStatusSensor['read'] {
+type ListField = 'ALARM' | 'TAMPER' | 'FAULT';
+
+export function fromList(field: ListField | `${ListField}_MEM`, only?: readonly string[]): PanelStatusSensor['read'] {
     return (system) => {
         const listed = readCodes(system[field]);
         if (!listed) return undefined;
@@ -49,17 +48,21 @@ function fromList(field: 'ALARM' | 'TAMPER' | 'FAULT', only?: readonly string[])
     };
 }
 
-/** `ARM.S`: `D` is disarmed; any other code is an armed state (`P` is partial). */
-function readArmed(system: SystemTemperatureData): Reading | undefined {
+export function readArmCode(system: SystemTemperatureData): string | undefined {
     const arm = system.ARM;
     if (typeof arm !== 'object' || arm === null) return undefined;
     const state = (arm as { S?: unknown }).S;
     if (typeof state !== 'string' || state.trim() === '') return undefined;
-    const code = state.trim();
-    return { active: code !== 'D', codes: [code] };
+    return state.trim();
 }
 
-/** `*_MEM` lists are the latched memory of past events and are not read. */
+/** `ARM.S`: `D` is disarmed; any other code is an armed state (`P` is partial). */
+function readArmed(system: SystemTemperatureData): PanelStatusReading | undefined {
+    const code = readArmCode(system);
+    return code === undefined ? undefined : { active: code !== 'D', codes: [code] };
+}
+
+/** `*_MEM` lists are the latched memory of past events: see `PanelDetailsUpdater`. */
 const PANEL_STATUS_SENSORS: readonly PanelStatusSensor[] = [
     { id: 'sensor_system_armed', name: 'Centrale Inserita', description: 'Stato di inserimento della centrale', read: readArmed },
     { id: 'sensor_system_alarm', name: 'Allarme in Corso', description: 'Allarme in corso sulla centrale', read: fromList('ALARM') },
@@ -79,24 +82,20 @@ const PANEL_STATUS_SENSORS: readonly PanelStatusSensor[] = [
     },
 ];
 
-function sameCodes(a: readonly string[], b: readonly string[]): boolean {
-    return a.length === b.length && a.every((code) => b.includes(code));
-}
-
 /**
  * Read-only contact sensors for the state of the panel itself (opt-in,
  * `exposePanelStatus`), from the same `STATUS_SYSTEM` entries the panel
  * temperatures come from. `value` 1 (contact open) means the condition is on.
  */
 export class PanelStatusUpdater {
-    /** Sensors reported since the current sync started. */
-    private readonly reportedThisSync = new Set<string>();
+    private readonly publisher: PanelSensorPublisher;
 
-    constructor(private readonly deps: PanelStatusUpdaterDeps) {}
+    constructor(private readonly deps: PanelStatusUpdaterDeps) {
+        this.publisher = new PanelSensorPublisher(deps);
+    }
 
-    /** A new sync (login) starts: every sensor is announced again at its first reading, changed or not. */
     public startSync(): void {
-        this.reportedThisSync.clear();
+        this.publisher.startSync();
     }
 
     public updatePanelStatus(entries: readonly SystemTemperatureData[]): void {
@@ -104,38 +103,9 @@ export class PanelStatusUpdater {
             for (const sensor of PANEL_STATUS_SENSORS) {
                 runIsolated(this.deps.log, `Panel status ${sensor.id}`, () => {
                     const reading = sensor.read(system);
-                    if (reading) this.apply(sensor, reading);
+                    if (reading) this.publisher.publish(sensor, { value: reading.active ? 1 : 0, codes: reading.codes });
                 });
             }
         }
-    }
-
-    private apply(sensor: PanelStatusSensor, { active, codes }: Reading): void {
-        const { devices } = this.deps.state;
-        const value = active ? 1 : 0;
-        const known = devices.get(sensor.id);
-        let device: KseniaSensor;
-        let changed = true;
-        if (known?.type === 'sensor') {
-            device = known;
-            changed = device.status.value !== value || !sameCodes(device.status.codes ?? [], codes);
-            if (changed) {
-                device.status.value = value;
-                device.status.codes = codes;
-            }
-        } else {
-            device = {
-                id: sensor.id,
-                type: 'sensor',
-                name: sensor.name,
-                description: sensor.description,
-                status: { sensorType: 'contact', value, unit: '', codes },
-            };
-            devices.set(sensor.id, device);
-        }
-        const firstOfSync = !this.reportedThisSync.has(sensor.id);
-        this.reportedThisSync.add(sensor.id);
-        if (firstOfSync) this.deps.emitDeviceDiscovered(device);
-        if (firstOfSync || changed) this.deps.emitDeviceStatusUpdate(device);
     }
 }

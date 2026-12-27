@@ -18,7 +18,11 @@ export type RedactionScope = 'in' | 'out' | 'snapshot';
  * and serial-like identifiers are families (`secret-keys.ts`). Taken from the field
  * names of real captures.
  */
-const IDENTITY_KEYS = new Set(['lat', 'long', 'lon', 'lng', 'latitude', 'longitude', 'dawn', 'dusk', 'id_account']);
+const IDENTITY_KEYS = new Set([
+    'lat', 'long', 'lon', 'lng', 'latitude', 'longitude', 'dawn', 'dusk', 'id_account',
+    // STATUS_CONNECTION: the home network and the mobile line.
+    'ip_addr', 'gateway', 'subnet_mask', 'dns_1', 'dns_2', 'netbios_name', 'server_name', 'carrier',
+]);
 
 /**
  * The home position is `POSITION` (an object with `LAT` and `LONG`) in the login answer. A

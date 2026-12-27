@@ -117,7 +117,16 @@ The panel sends the zones that changed about once per second, with the state the
 
 ### Panel status (`STATUS_SYSTEM`)
 
-Besides `TEMP`, an entry carries `ARM` (`S` is the state code: `D` disarmed, `P` partially armed; `D` is the free-text mode name), the active lists `ALARM`, `TAMPER` and `FAULT`, and their latched memories `ALARM_MEM`, `TAMPER_MEM` and `FAULT_MEM`. A realtime update carries only the fields that changed. With `exposePanelStatus` the plugin reads `ARM.S` and the active lists; a missing or unreadable field leaves the sensor unchanged, the memories and the mode name are not used. Not observed on a real panel yet: the full-arm code and non-empty active lists.
+Besides `TEMP`, an entry carries `ARM` (`S` is the state code: `D` disarmed, `P` partially armed, `T` fully armed, with `_IN` or `_OUT` while a delay runs; `D` is the free-text mode name), the active lists `ALARM`, `TAMPER` and `FAULT`, and their latched memories `ALARM_MEM`, `TAMPER_MEM` and `FAULT_MEM`. A realtime update carries only the fields that changed. With `exposePanelStatus` the plugin reads `ARM.S` and the active lists; a missing or unreadable field leaves the sensor unchanged, the mode name is not used. The memories are read only with `exposePanelDetails`. Not observed on a real panel yet: the full-arm code (it comes from the panel's web UI) and non-empty active lists.
+
+### Panel details (`exposePanelDetails`)
+
+- `READ` of `PARTITIONS` before the registration, for the names (`DES`). A refusal is not reported.
+- `STATUS_PARTITIONS`, `STATUS_CONNECTION` and `STATUS_PANEL` are added to the realtime registration. If the panel refuses it, the plugin registers again without them in the same session.
+- `STATUS_PARTITIONS`: `ARM` is `D` disarmed, `IA` armed, `DA` armed with delay, `IT` entry time, `OT` exit time; `AST` is `OK`, `AL` alarm in progress, `AM` memory.
+- `STATUS_CONNECTION`: only `CLOUD.STATE` is used (`OPERATIVE`). The frame also carries network and mobile identifiers, masked in the debug file.
+- `STATUS_PANEL`: `M` supply and `B` battery voltage. It arrives every few seconds and can be partial.
+- `STATUS_FAULTS` and `STATUS_TAMPERS` give no data in realtime: they are read when `STATUS_SYSTEM` reports a new fault or tamper. Each code lists its items (`TYPE`, `DES`, `STA`; an `STA` with an `M` is a memory).
 
 ### Sensor values
 

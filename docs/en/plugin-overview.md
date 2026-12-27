@@ -31,6 +31,7 @@ Outputs and scenarios are classified before anything is exposed. What the plugin
 - Scenarios become `scenario_*` when the panel lists them as `GEN`. `ARM` and `DISARM` are never exposed; `PARTIAL` only with `exposePartialArmScenarios`; unknown or missing categories only through `exposeScenarios`.
 - DOMUS bus sensors become `sensor_temp_*`, `sensor_hum_*` and `sensor_light_*`; the panel's own temperatures are `sensor_system_temp_in` and `sensor_system_temp_out`.
 - The state of the panel itself becomes `sensor_system_armed`, `sensor_system_alarm`, `sensor_system_tamper`, `sensor_system_fault`, `sensor_system_mains`, `sensor_system_battery` and `sensor_system_connection`, only with `exposePanelStatus`.
+- The detail of that state becomes `sensor_system_armed_total`, `sensor_system_partition_<n>_armed` and the others listed in the README, only with `exposePanelDetails`.
 
 A device that is hidden or excluded is removed from HomeKit at the first synchronization and from Matter after three complete synchronizations, is not published on MQTT and cannot be commanded.
 
@@ -49,6 +50,7 @@ A device that is hidden or excluded is removed from HomeKit at the first synchro
 - `ZONES`: zones (discovery).
 - `STATUS_OUTPUTS`, `STATUS_ZONES`, `STATUS_BUS_HA_SENSORS`: runtime state.
 - `STATUS_SYSTEM`: the panel's own temperatures and, with `exposePanelStatus`, its state.
+- `PARTITIONS`, `STATUS_PARTITIONS`, `STATUS_CONNECTION`, `STATUS_PANEL`, `STATUS_FAULTS`, `STATUS_TAMPERS`: only with `exposePanelDetails`.
 - `CFG_THERMOSTATS`: persisted thermostat configuration, re-read before a setpoint write.
 - `STATUS_TEMPERATURES`: realtime thermostat state, indexed by DOMUS sensor ID.
 - `PRG_THERMOSTATS` (when the firmware has it): structural mapping output, thermostat ID, DOMUS sensor and heating/cooling role.

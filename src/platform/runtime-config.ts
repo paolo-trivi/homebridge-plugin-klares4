@@ -80,6 +80,7 @@ export interface RuntimeConfig {
     matterUnregisterTimeoutMs?: number;
     exposePartialArmScenarios: boolean;
     exposePanelStatus: boolean;
+    exposePanelDetails: boolean;
     exposeZoneTypes: boolean;
     /** Outputs of an unrecognized category exposed anyway, one row per output. Default none. */
     exposeOutputs: OutputOptIn[];
@@ -219,6 +220,7 @@ export function resolveRuntimeConfig(raw: RawLares4Config | undefined, log: Logg
         ...(unregisterTimeout !== undefined ? { matterUnregisterTimeoutMs: unregisterTimeout } : {}),
         exposePartialArmScenarios: flag('exposePartialArmScenarios', false),
         exposePanelStatus: flag('exposePanelStatus', false),
+        exposePanelDetails: flag('exposePanelDetails', false),
         exposeZoneTypes: flag('exposeZoneTypes', false),
         exposeOutputs: normalizeOutputOptIns(config.exposeOutputs, issues),
         exposeScenarios: normalizeScenarioOptIns(config.exposeScenarios, issues),
@@ -307,6 +309,7 @@ export function toPlatformConfig(raw: RawLares4Config | undefined, runtime: Runt
         matterUnregisterTimeoutMs: runtime.matterUnregisterTimeoutMs,
         exposePartialArmScenarios: runtime.exposePartialArmScenarios,
         exposePanelStatus: runtime.exposePanelStatus,
+        exposePanelDetails: runtime.exposePanelDetails,
         exposeZoneTypes: runtime.exposeZoneTypes,
         exposeOutputs: runtime.exposeOutputs.map((row) => ({ ...row })),
         exposeScenarios: runtime.exposeScenarios.map((row) => ({ ...row })),

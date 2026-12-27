@@ -238,6 +238,8 @@ export interface KseniaWebSocketOptions {
     exposePartialArmScenarios?: boolean;
     /** Expose the state of the panel itself (armed, alarm, tamper, faults) as read-only sensors. Default false. */
     exposePanelStatus?: boolean;
+    /** Expose the detail of the state of the panel (partitions, memories, SIM, cloud, voltages). Default false. */
+    exposePanelDetails?: boolean;
     /** Show motion, smoke and flood zones as such instead of as contacts. Off by default. */
     exposeZoneTypes?: boolean;
     /** Largest inbound frame in bytes (internal, default 4 MiB). */

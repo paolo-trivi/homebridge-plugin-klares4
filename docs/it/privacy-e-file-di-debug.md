@@ -25,6 +25,7 @@ Mascherato per chiave, a qualsiasi profondità, nei frame in entrambe le direzio
 
 - credenziali, per famiglia e in qualunque grafia (`PIN`, `USER_PIN`, `userPin`, `PINCODE`, `PIN1`): `pin`, `pwd`, `passwd`, `password`, `passcode`, `pass`, `secret`, `token`, e `code` quando è da solo o segue una parola come `pin`, `user`, `access` o `security` (`ERROR_CODE` e `RESULT_CODE` restano leggibili). Una chiave che contiene soltanto quelle lettere (`PING`, `PASSIVE`) non viene mascherata. Il log usa la stessa regola;
 - identificativi, per famiglia: `serial`, `sn`, `mac`, `imei`, `iccid`, `email` (`SERIAL_NUMBER`, `macAddress`, ...);
+- la rete di casa e la linea mobile della centrale: `IP_ADDR`, `GATEWAY`, `SUBNET_MASK`, `DNS_1`, `DNS_2`, `NETBIOS_NAME`, `SERVER_NAME`, `CARRIER`;
 - posizione: `LAT`, `LONG`, `LON`, `LNG`, `LATITUDE`, `LONGITUDE`, `POSITION` nei frame, e gli orari di alba e tramonto (`DAWN`, `DUSK`), che insieme alla data rivelano latitudine e longitudine. L'apertura di una tapparella negli snapshot dei dispositivi (`status.position`, un semplice numero) viene conservata;
 - identità: la descrizione e l'ID dell'account (`DESCRIPTION`, `ID_ACCOUNT`) e l'identificativo della centrale che i frame provenienti dalla centrale portano in `SENDER`.
 

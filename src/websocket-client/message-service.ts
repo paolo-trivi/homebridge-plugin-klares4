@@ -4,6 +4,7 @@ import type { KseniaMessage, OutputOptIn, ScenarioOptIn } from '../types';
 import type { CommandService } from './command-service';
 import { DiscoveryReadHandler } from './discovery-read-handler';
 import { ThermostatReadHandler } from './thermostat-read-handler';
+import type { PanelDetailsUpdater } from './panel-details-updater';
 import type { PanelStatusUpdater } from './panel-status-updater';
 import type { ThermostatStatusUpdater } from './thermostat-status-updater';
 import { StatusUpdater } from './status-updater';
@@ -36,6 +37,8 @@ interface MessageServiceDeps {
     systemTemperatureUpdater: SystemTemperatureUpdater;
     /** Present only with `exposePanelStatus`. */
     panelStatusUpdater?: PanelStatusUpdater;
+    /** Present only with `exposePanelDetails`. */
+    panelDetailsUpdater?: PanelDetailsUpdater;
     thermostatStatusUpdater: ThermostatStatusUpdater;
     commandService: CommandService;
     routeMessage: (message: KseniaMessage) => void;
@@ -148,6 +151,7 @@ export class MessageService {
         // Every login re-reads the whole configuration: a new discovery sync starts here.
         this.deps.callbacks.onSyncStarted?.();
         this.deps.panelStatusUpdater?.startSync();
+        this.deps.panelDetailsUpdater?.startSync();
         this.deps.commandService.requestSystemData().catch((error: unknown): void => {
             this.deps.log.error(
                 'Error requesting system data:',
@@ -194,6 +198,8 @@ export class MessageService {
             section('PRG_THERMOSTATS', () => this.thermostats.handlePrgThermostats(programs));
         }
 
+        section('panel details', () => this.deps.panelDetailsUpdater?.handleRead(payload));
+
         const initialStatus: RealtimeStatusData = {};
         if (message.PAYLOAD_TYPE === 'STATUS_OUTPUTS' && payload.STATUS_OUTPUTS) {
             this.deps.log.debug(`Initial states for ${payload.STATUS_OUTPUTS.length} outputs`);
@@ -217,6 +223,10 @@ export class MessageService {
     public handleRealtimeResponse(message: KseniaMessage): void {
         const result = frameResult(message);
         if (result !== undefined && result !== 'OK') {
+            if (this.deps.commandService.retryBaseRegistration()) {
+                this.deps.log.warn('The panel refused the realtime registration with the panel details: registering without them');
+                return;
+            }
             // Without the registration no status change will ever arrive.
             this.abortSession(
                 `The panel refused the realtime registration (${resultDetail(message) ?? result}): `
@@ -312,6 +322,7 @@ export class MessageService {
         if (zones) section('STATUS_ZONES', () => this.deps.statusUpdater.updateZoneStatuses(zones, live));
         if (system) section('STATUS_SYSTEM', () => this.deps.systemTemperatureUpdater.updateSystemTemperatures(system));
         if (system) section('STATUS_SYSTEM panel status', () => this.deps.panelStatusUpdater?.updatePanelStatus(system));
+        section('panel details', () => this.deps.panelDetailsUpdater?.update(data));
     }
 }
 
@@ -327,5 +338,8 @@ function realtimeStatusOf(payload: KseniaMessage['PAYLOAD']): RealtimeStatusData
         STATUS_TEMPERATURES: payload.STATUS_TEMPERATURES,
         STATUS_ZONES: payload.STATUS_ZONES,
         STATUS_SYSTEM: payload.STATUS_SYSTEM as unknown as SystemTemperatureData[],
+        STATUS_PANEL: payload.STATUS_PANEL,
+        STATUS_CONNECTION: payload.STATUS_CONNECTION,
+        STATUS_PARTITIONS: payload.STATUS_PARTITIONS,
     };
 }

@@ -31,6 +31,7 @@ Output e scenari vengono classificati prima che venga esposto qualsiasi cosa. Ci
 - Gli scenari diventano `scenario_*` quando la centrale li elenca come `GEN`. `ARM` e `DISARM` non vengono mai esposti; `PARTIAL` solo con `exposePartialArmScenarios`; le categorie sconosciute o mancanti solo tramite `exposeScenarios`.
 - I sensori del bus DOMUS diventano `sensor_temp_*`, `sensor_hum_*` e `sensor_light_*`; le temperature proprie della centrale sono `sensor_system_temp_in` e `sensor_system_temp_out`.
 - Lo stato della centrale diventa `sensor_system_armed`, `sensor_system_alarm`, `sensor_system_tamper`, `sensor_system_fault`, `sensor_system_mains`, `sensor_system_battery` e `sensor_system_connection`, solo con `exposePanelStatus`.
+- Il dettaglio di quello stato diventa `sensor_system_armed_total`, `sensor_system_partition_<n>_armed` e gli altri elencati nel README, solo con `exposePanelDetails`.
 
 Un dispositivo nascosto o escluso viene rimosso da HomeKit alla prima sincronizzazione e da Matter dopo tre sincronizzazioni complete, non viene pubblicato su MQTT e non può essere comandato.
 
@@ -49,6 +50,7 @@ Un dispositivo nascosto o escluso viene rimosso da HomeKit alla prima sincronizz
 - `ZONES`: zone (discovery).
 - `STATUS_OUTPUTS`, `STATUS_ZONES`, `STATUS_BUS_HA_SENSORS`: stato runtime.
 - `STATUS_SYSTEM`: le temperature proprie della centrale e, con `exposePanelStatus`, il suo stato.
+- `PARTITIONS`, `STATUS_PARTITIONS`, `STATUS_CONNECTION`, `STATUS_PANEL`, `STATUS_FAULTS`, `STATUS_TAMPERS`: solo con `exposePanelDetails`.
 - `CFG_THERMOSTATS`: configurazione persistente dei termostati, riletta prima di una scrittura del setpoint.
 - `STATUS_TEMPERATURES`: stato realtime dei termostati, indicizzato per ID del sensore DOMUS.
 - `PRG_THERMOSTATS` (quando il firmware lo prevede): mappatura strutturale tra output, ID del termostato, sensore DOMUS e ruolo di riscaldamento/raffrescamento.

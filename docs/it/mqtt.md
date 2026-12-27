@@ -51,6 +51,8 @@ Un cancello pubblica la forma generica `{"active": false}`, che non è uno stato
 
 Con `exposePanelStatus`, i sensori di stato `sensor_system_*` hanno `sensorType` `contact`, `value` `1` quando la condizione è presente e `0` quando non lo è, e `codes`, l'elenco dei codici grezzi della centrale (`["PS_MISS"]`; per `sensor_system_armed` sempre un codice, `["D"]` quando è disinserita). Gli altri sensori non hanno `codes`.
 
+Con `exposePanelDetails`, i sensori aggiunti hanno la stessa forma; `sensor_system_supply_voltage` e `sensor_system_battery_voltage` hanno `sensorType` `voltage`, `unit` `V`, i volt in `value` e nessun `codes`.
+
 ## Disponibilità: `<prefix>/status`
 
 Retained, QoS `mqtt.qos`, qualunque cosa dica `mqtt.retain`.
