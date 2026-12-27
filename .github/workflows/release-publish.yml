@@ -206,7 +206,9 @@ jobs:
         env:
           TARBALL: ${{ needs.build.outputs.tarball }}
           NPM_TAG: ${{ needs.build.outputs.tag }}
-        run: npm publish "release-pack/${TARBALL}" --tag "${NPM_TAG}" --access public --provenance --ignore-scripts
+        # The leading ./ matters: npm reads "folder/file.tgz" as the GitHub
+        # repository "folder/file.tgz" and tries to clone it.
+        run: npm publish "./release-pack/${TARBALL}" --tag "${NPM_TAG}" --access public --provenance --ignore-scripts
 
       - name: Summary
         env:
