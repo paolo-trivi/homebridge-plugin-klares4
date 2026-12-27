@@ -182,6 +182,7 @@ Release 2.3.0 closes the findings of a full review of 2.2.0: security and privac
 - `exposeOutputs` and `exposeScenarios`: per-device opt-in lists for outputs and scenarios of an unrecognized category, with a startup warning that lists every hidden device, its category and the exact entries to add (repeated only if the situation changes).
 - The panel's per-scenario PIN flag is read: exposed scenarios with a flag other than `N` are listed in the startup warning for you to check.
 - `exposePanelStatus` (off by default): seven read-only contact sensors for the state of the panel itself, on HomeKit, Matter and MQTT: armed, alarm in progress, tamper, fault, mains power missing, battery problem, connection problem. The MQTT payload of these sensors also carries `codes`, the raw panel codes, which tell partial arming apart. No arming command is added.
+- `exposeZoneTypes` (off by default): motion, smoke and leak sensors for the zones the panel lists as `IMOV`/`EMOV`, `SMOKE`/`FIRE` and `FLOOD`. Turning it on replaces those accessories on HomeKit and Matter.
 - `mqtt.commands`.
 - `<prefix>/status`: retained availability of the bridge (`online`/`offline`, with an MQTT last will) and of the panel connection (`connected` once a synchronization has completed).
 - `tampered` in the MQTT zone state payload.

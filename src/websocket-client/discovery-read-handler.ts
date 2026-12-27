@@ -24,6 +24,8 @@ export interface DiscoveryReadHandlerDeps {
     state: WebSocketClientState;
     log: Logger;
     exposePartialArmScenarios?: boolean;
+    /** Show motion, smoke and flood zones as such instead of as contacts (`exposeZoneTypes`). */
+    exposeZoneTypes?: boolean;
     /** Outputs of an unrecognized category to expose anyway (`exposeOutputs`). */
     exposeOutputs?: readonly OutputOptIn[];
     /** Scenarios of an unrecognized category to expose anyway (`exposeScenarios`). */
@@ -51,7 +53,11 @@ export class DiscoveryReadHandler {
     public handleZones(zones: KseniaZoneData[]): void {
         this.deps.log.info(`Found ${zones.length} zones`);
         forEachIsolated(this.deps.log, 'READ_RES/ZONES zone', zones, (zone: KseniaZoneData): void => {
-            const device = adoptDiscoveredDevice(this.deps.state.devices, parseZoneData(zone));
+            const fresh = parseZoneData(zone, this.deps.exposeZoneTypes);
+            const known = this.deps.state.devices.get(fresh.id);
+            // The accessory keeps the type it was registered with: a new category on the panel applies at the next start.
+            if (known?.type === 'zone') fresh.sensorKind = known.sensorKind;
+            const device = adoptDiscoveredDevice(this.deps.state.devices, fresh);
             this.deps.emitDeviceDiscovered(device);
             this.deps.statusUpdater.applyPendingZoneStatus(zone.ID);
         });

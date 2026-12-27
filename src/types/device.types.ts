@@ -38,11 +38,15 @@ export interface KseniaSensor extends KseniaDeviceBase {
     status: SensorStatus;
 }
 
+export type ZoneSensorKind = 'contact' | 'motion' | 'smoke' | 'leak';
+
 export interface KseniaZone extends KseniaDeviceBase {
     type: 'zone';
     status: ZoneStatus;
     /** Panel category (`CAT`), upper case: `PMC`, `IMOV`, `CMD`...; absent when the panel gives none. */
     category?: string;
+    /** How the zone is shown (`exposeZoneTypes`); a contact when absent. */
+    sensorKind?: ZoneSensorKind;
 }
 
 export interface KseniaScenario extends KseniaDeviceBase {

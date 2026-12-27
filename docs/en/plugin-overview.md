@@ -27,7 +27,7 @@ The log prints one summary of the discovered devices with their IDs, and again o
 Outputs and scenarios are classified before anything is exposed. What the plugin does not recognize is **not exposed** (fail-closed policy):
 
 - Outputs: `LIGHT` becomes `light_*`, `ROLL` becomes `cover_*`, `GATE` with mode `M` becomes `gate_*` (other modes: `cover_*`), thermostat categories become `thermostat_*`. Any other output (`GEN`, `IRR`, no category) is hidden unless listed in `exposeOutputs`, which exposes it as `light_*`.
-- Zones become `zone_*`.
+- Zones become `zone_*`: contact sensors, or motion, smoke and leak sensors by panel category with `exposeZoneTypes`.
 - Scenarios become `scenario_*` when the panel lists them as `GEN`. `ARM` and `DISARM` are never exposed; `PARTIAL` only with `exposePartialArmScenarios`; unknown or missing categories only through `exposeScenarios`.
 - DOMUS bus sensors become `sensor_temp_*`, `sensor_hum_*` and `sensor_light_*`; the panel's own temperatures are `sensor_system_temp_in` and `sensor_system_temp_out`.
 - The state of the panel itself becomes `sensor_system_armed`, `sensor_system_alarm`, `sensor_system_tamper`, `sensor_system_fault`, `sensor_system_mains`, `sensor_system_battery` and `sensor_system_connection`, only with `exposePanelStatus`.

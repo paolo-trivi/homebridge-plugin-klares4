@@ -76,6 +76,7 @@ export class KseniaWebSocketClient {
             connectTimeoutMs: options.connectTimeoutMs ?? 10000,
             exposePartialArmScenarios: options.exposePartialArmScenarios === true,
             exposePanelStatus: options.exposePanelStatus === true,
+            exposeZoneTypes: options.exposeZoneTypes === true,
         };
         this.state = createInitialWebSocketClientState(this.options.domusThermostat, this.options.ksaCache);
         this.logLevel = getEffectiveLogLevel(this.options.logLevel, this.options.debug);
@@ -136,6 +137,7 @@ export class KseniaWebSocketClient {
             log: this.log,
             logLevel: this.logLevel,
             exposePartialArmScenarios: this.options.exposePartialArmScenarios ?? false,
+            exposeZoneTypes: this.options.exposeZoneTypes,
             exposeOutputs: this.options.exposeOutputs,
             exposeScenarios: this.options.exposeScenarios,
             statusUpdater: this.statusUpdater,

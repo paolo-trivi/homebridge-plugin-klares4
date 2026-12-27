@@ -29,6 +29,7 @@ interface MessageServiceDeps {
     log: Logger;
     logLevel: LogLevel;
     exposePartialArmScenarios?: boolean;
+    exposeZoneTypes?: boolean;
     exposeOutputs?: readonly OutputOptIn[];
     exposeScenarios?: readonly ScenarioOptIn[];
     statusUpdater: StatusUpdater;
@@ -78,6 +79,7 @@ export class MessageService {
             state: deps.state,
             log: discoveryLog,
             exposePartialArmScenarios: deps.exposePartialArmScenarios,
+            exposeZoneTypes: deps.exposeZoneTypes,
             exposeOutputs: deps.exposeOutputs,
             exposeScenarios: deps.exposeScenarios,
             statusUpdater: deps.statusUpdater,

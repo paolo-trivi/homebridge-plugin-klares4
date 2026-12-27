@@ -17,6 +17,7 @@ import { buildThermostatMatterState, toMatterTemperatureCelsius, thermostatSuppo
 import { sanitizeMatterAccessoryName, MatterNameRegistry } from './matter-name-sanitizer';
 import { MatterThermostatEchoTracker } from './matter-thermostat-echo-tracker';
 import { buildThermostatHandlers } from './matter-thermostat-handlers';
+import { zoneMatterState } from './matter-state-updates';
 import { buildCoverHandlers, buildLightHandlers, buildMomentaryHandlers, requireWsClient } from './matter-command-handlers';
 import {
     coverLift, finiteNumber, humidityMeasuredValue, MAX_LEVEL, MIN_LEVEL, illuminanceMeasuredValue, levelFromBrightness, temperatureMeasuredValue,
@@ -237,7 +238,12 @@ function mapSensor(device: KseniaSensor, deps: MapperDeps): MatterAccessory | un
 }
 
 function mapZone(device: KseniaZone, deps: MapperDeps): MatterAccessory {
-    return { ...baseFields(device, deps), deviceType: deps.api.matter!.deviceTypes.ContactSensor, clusters: { booleanState: { stateValue: !device.status.open } } };
+    const { deviceTypes } = deps.api.matter!;
+    const { clusterName, attributes } = zoneMatterState(device);
+    const deviceType = {
+        contact: deviceTypes.ContactSensor, motion: deviceTypes.MotionSensor, smoke: deviceTypes.SmokeSensor, leak: deviceTypes.LeakSensor,
+    }[device.sensorKind ?? 'contact'];
+    return { ...baseFields(device, deps), deviceType, clusters: { [clusterName]: attributes } };
 }
 
 function mapMomentarySwitch(device: KseniaDevice, trigger: () => Promise<void>, deps: MapperDeps): MatterAccessory {
