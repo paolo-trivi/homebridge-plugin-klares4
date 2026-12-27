@@ -116,3 +116,11 @@ test('the only key added to any payload since 2.2.0 is the zone tamper flag', (t
   }
   assert.deepEqual([...added], ['zone.tampered']);
 });
+
+test('zone memories are published after the tamper flag, only once the panel has reported them', (t) => {
+  const zone = {
+    id: 'zone_12', type: 'zone', name: 'Zona Dodici', description: 'x',
+    status: { open: false, armed: false, fault: false, bypassed: false, tampered: false, alarmMemory: true, tamperMemory: false, faultMemory: false },
+  };
+  assert.equal(payloadJson(t, zone), `{${base('zone_12', 'zone', 'Zona Dodici')},"open":false,"armed":false,"fault":false,"bypassed":false,"tampered":false,"alarmMemory":true,"tamperMemory":false,"faultMemory":false}`);
+});

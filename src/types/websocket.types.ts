@@ -15,6 +15,8 @@ export interface KseniaZoneData {
     TYPE: string;
     STATUS: string;
     ENABLED: string;
+    /** What the zone is, as programmed: `PMC`, `PER`, `IMOV`, `CMD` (command zone), `SMOKE`... */
+    CAT?: string;
 }
 
 export interface KseniaSensorData {
@@ -97,9 +99,11 @@ export interface KseniaZoneStatusRaw {
     ID: string;
     STA: string;
     BYP?: string;
+    /** Alarm memory, same values as `T`. */
     A?: string;
+    /** Fault memory: `T` or `F`. The current fault is `STA: FM` or `E`. */
     FM?: string;
-    /** Tamper: `N` when not tampered (the only value seen in real captures). */
+    /** Tamper memory: `N` none, `M` memory, `C` cycle (a memory once `STA` is `R`). The current tamper is `STA: T`. */
     T?: string;
 }
 

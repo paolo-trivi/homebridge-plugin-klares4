@@ -1,6 +1,6 @@
 import type { Logger } from 'homebridge';
 import { stripDevicePrefix } from '../device-id';
-import type { ThermostatMode } from '../thermostat-mode';
+import { parsePanelThermostatMode, type ThermostatMode } from '../thermostat-mode';
 import { updateThermostatStatus } from '../thermostat-state';
 import type {
     KseniaDevice,
@@ -153,7 +153,7 @@ export class ThermostatStatusUpdater {
     /** One warning per ACT_MODEL value the plugin does not know (see parseThermostatMode). */
     private reportUnknownModel(entry: KseniaTemperatureStatusRaw): void {
         const model = entry.THERM?.ACT_MODEL;
-        if (typeof model !== 'string' || model.trim() === '' || KNOWN_MODELS.has(model.trim().toUpperCase())) return;
+        if (typeof model !== 'string' || model.trim() === '' || parsePanelThermostatMode(model, undefined)) return;
         const key = model.trim().toUpperCase();
         if (this.reportedUnknownModels.has(key)) return;
         this.reportedUnknownModels.add(key);
@@ -214,8 +214,6 @@ function buildThermostatPatch(entry: KseniaTemperatureStatusRaw): Partial<{
     };
 }
 
-const KNOWN_MODELS = new Set(['OFF', 'AUTO', 'MAN']);
-
 function parseSeason(entry: KseniaTemperatureStatusRaw): 'WIN' | 'SUM' | undefined {
     const actSea = entry.THERM?.ACT_SEA?.toUpperCase();
     return actSea === 'SUM' ? 'SUM' : actSea === 'WIN' ? 'WIN' : undefined;
@@ -223,17 +221,10 @@ function parseSeason(entry: KseniaTemperatureStatusRaw): 'WIN' | 'SUM' | undefin
 
 function parseThermostatMode(entry: KseniaTemperatureStatusRaw): ThermostatMode | undefined {
     const actModel = entry.THERM?.ACT_MODEL?.toUpperCase();
-    if (actModel === 'OFF') {
-        return 'off';
-    }
-    if (actModel === 'AUTO') {
-        return 'auto';
-    }
+    const known = parsePanelThermostatMode(actModel, entry.THERM?.ACT_SEA);
+    if (known) return known;
     const season = entry.THERM?.ACT_SEA?.toUpperCase() === 'SUM' ? 'cool' : 'heat';
-    if (actModel === 'MAN') {
-        return season;
-    }
-    // Unknown model (a timed manual, a special day...): with a live setpoint the
+    // Unknown model: with a live setpoint the
     // thermostat is regulating, so it is shown as heating/cooling rather than off.
     if (actModel && parseFloatInRange(entry.THERM?.TEMP_THR?.VAL, 5, 40) !== undefined) {
         return season;

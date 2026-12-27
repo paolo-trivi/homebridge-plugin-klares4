@@ -111,7 +111,9 @@ Structural map, if the firmware exposes it: thermostat program ID, linked DOMUS 
 
 ### Zone fields
 
-`BYP` other than `NO` means bypassed; `T` other than `N` means tamper (HomeKit `StatusTampered`); `STA` is open/closed; a field that is missing from an update leaves that field of the zone unchanged. A value the plugin has not seen before is logged once.
+`BYP` other than `NO` means bypassed; `STA` is the state now: `R` closed, `A` open, `T` tampered (HomeKit `StatusTampered`), `FM` or `E` in fault (`StatusFault`); a tampered or faulty zone keeps its last open state. `A`, `T` and `FM` are the memories of a past alarm, tamper and fault (`N`/`F` none, `M`/`T` memory, `C` cycle), kept until they are cleared on the panel. Only `R`, `A` and the bypass codes were seen on a real panel; the others come from the code of the panel's web UI and of the official app. A field that is missing from an update leaves that field of the zone unchanged. A value the plugin does not know is logged once.
+
+The panel sends the zones that changed about once per second, with the state they have at that moment. A press of a wall button shorter than that arrives as `R` on a zone already at rest. On command zones (`CAT` `CMD`) the plugin reads such an entry, when no other field changed, as a press: the zone opens for 1.2 seconds. Two presses within that time show as one.
 
 ### Panel status (`STATUS_SYSTEM`)
 

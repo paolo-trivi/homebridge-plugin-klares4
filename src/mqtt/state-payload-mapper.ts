@@ -80,6 +80,7 @@ export function createDeviceStatePayload(device: KseniaDevice): DeviceStatePaylo
                 bypassed: zone.status?.bypassed ?? false,
                 // Added in 2.3.0, last so the existing fields keep their order.
                 tampered: zone.status?.tampered ?? false,
+                ...definedMemories(zone.status),
             };
             return zonePayload;
         }
@@ -101,4 +102,13 @@ export function createDeviceStatePayload(device: KseniaDevice): DeviceStatePaylo
             return unknownPayload;
         }
     }
+}
+
+function definedMemories(status: KseniaZone['status'] | undefined): Partial<ZoneStatePayload> {
+    const { alarmMemory, tamperMemory, faultMemory } = status ?? {};
+    return {
+        ...(alarmMemory === undefined ? {} : { alarmMemory }),
+        ...(tamperMemory === undefined ? {} : { tamperMemory }),
+        ...(faultMemory === undefined ? {} : { faultMemory }),
+    };
 }

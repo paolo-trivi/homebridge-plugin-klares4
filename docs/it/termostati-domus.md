@@ -45,7 +45,7 @@ Il plugin invia solo ciò che il comando modifica, nella stessa forma dell'app w
 | Modalità Off | `{ ID, ACT_MODE: "OFF" }` |
 | Modalità Heat | `{ ID, ACT_MODE: "MAN" }`; con `ACT_SEA: "WIN"` solo quando la centrale è in estate |
 | Modalità Cool | `{ ID, ACT_MODE: "MAN" }`; con `ACT_SEA: "SUM"` solo quando la centrale è in inverno |
-| Modalità Auto | `{ ID, ACT_MODE: "AUTO" }` |
+| Modalità Auto | `{ ID, ACT_MODE: "WEEKLY" }` |
 | Setpoint | `{ ID, WIN` oppure `SUM: <intero blocco della stagione, riletto subito prima, con il solo TM modificato> }` |
 | Modalità e setpoint insieme | Un'unica scrittura con entrambe le parti, nell'ordine giusto |
 
@@ -66,7 +66,7 @@ Il plugin invia solo ciò che il comando modifica, nella stessa forma dell'app w
 - l'attività corrente (HomeKit "Current Heating/Cooling State": in Auto segue la stagione),
 - la stagione attiva.
 
-Una modalità realtime sconosciuta (qualunque valore diverso da OFF, MAN, AUTO) viene mostrata come riscaldamento o raffrescamento in base al setpoint attivo, con un solo warning che ti chiede di segnalare il valore.
+Auto è qualunque programma della centrale: la modalità realtime è allora il giorno della settimana (da `MON` a `SUN`) o un giorno speciale (`SD1`, `SD2`). `MAN_TMR`, manuale a tempo, viene mostrata come riscaldamento o raffrescamento. Scegliere Auto avvia il programma settimanale (`WEEKLY`, il valore che scrive l'app ufficiale; non ancora provato su una centrale reale). Una modalità realtime sconosciuta viene mostrata come riscaldamento o raffrescamento in base al setpoint attivo, con un solo warning che ti chiede di segnalare il valore.
 
 La **temperatura corrente** proviene dal sensore DOMUS della stanza. La temperatura interna della scheda della centrale viene usata solo per i termostati che non hanno alcuna fonte di temperatura, solo dopo l'arrivo dello stato realtime iniziale, e solo quando cambia. `domusThermostat.sensorFreshnessMs` indica per quanto tempo una lettura realtime del termostato ha la precedenza sulla lettura del sensore DOMUS.
 

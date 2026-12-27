@@ -93,6 +93,9 @@ Release 2.3.0 closes the findings of a full review of 2.2.0: security and privac
 
 ### Fixed
 
+- **Zone tamper and fault are now the current ones** (#95). The plugin showed the panel's *memory* of a past tamper or fault as if it were happening, and ignored a tamper or fault in progress. The memories are now separate fields, on MQTT only (`alarmMemory`, `tamperMemory`, `faultMemory`, after `tampered`). A zone that becomes tampered or faulty is named in the log. The values come from the code of the panel's web UI and of the official app; no real tamper has been captured yet.
+- **Short presses of wall buttons are no longer lost** (#88). A press shorter than the panel's update interval (about one second) opens the zone for 1.2 seconds. It applies to the zones the panel lists as command zones (`CAT` `CMD`).
+- **Thermostats that follow a program are shown in Auto** (#96), instead of heating or cooling with a warning; a timed manual is shown as manual. Selecting Auto now writes `WEEKLY`, as the official app does, instead of `AUTO`.
 **Covers**
 
 - Matter Stop on a moving cover now stops it: the plugin sends the panel's stop command (`ALT` on `CMD_SET_OUTPUT`, the same command as `UP`, `DOWN` and the positions) and waits for the panel to report the cover at rest (`STA: STOP`, or the target equal to the position). Previously Stop was refused with "Unsupported command" (0x81), on the wrong assumption that the panel had no stop. Stop on a cover already at rest still does nothing. Checked on a real Lares4 on 18 November 2026: a closing cover stopped at 72 % and stayed there.

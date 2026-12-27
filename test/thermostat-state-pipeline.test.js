@@ -107,21 +107,35 @@ test('TH-16: an unknown realtime mode with a live setpoint is shown as heating, 
     const h = client();
     h.multi(); h.prg();
     h.rt('OFF', 'NA', { type: 'NA' });
-    h.rt('MAN_TMR', '22.0');
-    h.rt('MAN_TMR', '22.5');
+    h.rt('BOOST', '22.0');
+    h.rt('BOOST', '22.5');
     assert.equal(h.device().status.mode, 'heat');
     assert.equal(h.device().status.targetTemperature, 22.5);
     const warnings = h.log.lines.warn.filter((line) => line.includes('ACT_MODEL'));
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /MAN_TMR/);
+    assert.match(warnings[0], /BOOST/);
 });
 
 test('TH-16: an unknown realtime mode without a setpoint leaves the mode unchanged', () => {
     const h = client();
     h.multi(); h.prg();
     h.rt('MAN', '21.0');
-    h.rt('WEEKLY', 'NA', { type: 'NA' });
+    h.rt('BOOST', 'NA', { type: 'NA' });
     assert.equal(h.device().status.mode, 'heat');
+});
+
+test('#96: a weekly program, a special day and a timed manual are known modes', () => {
+    const h = client();
+    h.multi(); h.prg();
+    for (const model of ['MON', 'SUN', 'SD1', 'SD2', 'WEEKLY']) {
+        h.rt('MAN', '21.0');
+        h.rt(model, '19.0', { type: '2' });
+        assert.equal(h.device().status.mode, 'auto', model);
+        assert.equal(h.device().status.targetTemperature, 19);
+    }
+    h.rt('MAN_TMR', '22.0');
+    assert.equal(h.device().status.mode, 'heat');
+    assert.deepEqual(h.log.lines.warn.filter((line) => line.includes('ACT_MODEL')), []);
 });
 
 test('TH-05 data for Matter: season and output role are on the thermostat status', () => {

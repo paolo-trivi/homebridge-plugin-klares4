@@ -105,21 +105,21 @@ test('WS-13: light STA is read without case or spacing; an unknown STA changes n
     assert.deepEqual(emitted.filter((u) => u.id.startsWith('light_')), []);
 });
 
-test('WS-13 / PLAT-13: zone fields are applied only when present; T is the tamper flag', async (t) => {
+test('WS-13 / PLAT-13: zone fields are applied only when present', async (t) => {
     const { device, realtime, log } = await session(t, {
         STATUS_ZONES: [{ ID: '1', STA: 'A', BYP: 'NO', A: 'N', FM: 'F', T: 'N' }],
     });
-    assert.deepEqual(device('zone_1').status, { open: true, bypassed: false, armed: false, fault: false, tampered: false });
+    assert.deepEqual(device('zone_1').status, { open: true, bypassed: false, armed: false, fault: false, tampered: false, alarmMemory: false, tamperMemory: false, faultMemory: false });
 
     // A partial update (only FM) does not reset the zone to closed.
     await realtime({ STATUS_ZONES: [{ ID: '1', FM: 'T' }] });
-    assert.deepEqual(device('zone_1').status, { open: true, bypassed: false, armed: false, fault: true, tampered: false });
+    assert.deepEqual(device('zone_1').status, { open: true, bypassed: false, armed: false, fault: false, tampered: false, alarmMemory: false, tamperMemory: false, faultMemory: true });
     // A zone entry without any readable field emits nothing.
     assert.deepEqual(await realtime({ STATUS_ZONES: [{ ID: '1' }, { ID: '1', STA: 'X' }] }), []);
 
     await realtime({ STATUS_ZONES: [{ ID: '1', STA: 'A', T: 'Y', BYP: 'MAN' }] });
     const status = device('zone_1').status;
-    assert.equal(status.tampered, true);
+    assert.equal(status.tampered, false, 'an unknown T value is not a tamper');
     assert.equal(status.bypassed, true, 'a BYP value other than NO is read as bypassed');
     assert.ok(log.lines.some((l) => /field T reported "Y"/.test(l)), 'an unseen value is reported once');
     assert.ok(log.lines.some((l) => /field BYP reported "MAN"/.test(l)));

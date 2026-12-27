@@ -235,7 +235,7 @@ export class MessageService {
         const frame = frameLabel(message);
         for (const [, data] of Object.entries(message.PAYLOAD)) {
             if (data && typeof data === 'object') {
-                this.applyStatusGroups(frame, data as RealtimeStatusData);
+                this.applyStatusGroups(frame, data as RealtimeStatusData, true);
             }
         }
     }
@@ -298,7 +298,7 @@ export class MessageService {
     }
 
     /** Each status group of a frame is applied on its own: one failing group never drops the others. */
-    private applyStatusGroups(frame: string, data: RealtimeStatusData): void {
+    private applyStatusGroups(frame: string, data: RealtimeStatusData, live = false): void {
         const section = (name: string, fn: () => void): void => runIsolated(this.deps.log, `${frame} ${name}`, fn);
         const { STATUS_OUTPUTS: outputs, STATUS_BUS_HA_SENSORS: sensors, STATUS_TEMPERATURES: temperatures } = data;
         const { STATUS_ZONES: zones, STATUS_SYSTEM: system } = data;
@@ -307,7 +307,7 @@ export class MessageService {
         if (temperatures) {
             section('STATUS_TEMPERATURES', () => this.deps.thermostatStatusUpdater.updateTemperatureStatuses(temperatures));
         }
-        if (zones) section('STATUS_ZONES', () => this.deps.statusUpdater.updateZoneStatuses(zones));
+        if (zones) section('STATUS_ZONES', () => this.deps.statusUpdater.updateZoneStatuses(zones, live));
         if (system) section('STATUS_SYSTEM', () => this.deps.systemTemperatureUpdater.updateSystemTemperatures(system));
         if (system) section('STATUS_SYSTEM panel status', () => this.deps.panelStatusUpdater?.updatePanelStatus(system));
     }

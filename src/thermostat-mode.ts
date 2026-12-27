@@ -31,6 +31,27 @@ export function parseKseniaMode(mode: unknown): ThermostatMode | undefined {
     }
 }
 
+/**
+ * Program modes as the panel reports them. `CFG_THERMOSTATS.ACT_MODE` carries
+ * `WEEKLY`; the realtime `ACT_MODEL` carries the day of the program in use
+ * (seen on a real panel). `SD1` and `SD2` are the special-day programs, `S_DAY1`
+ * and `S_DAY2` their other spelling in the official app. `AUTO` was never seen
+ * and is accepted for panels that may use it.
+ */
+const PROGRAM_MODES = new Set([
+    'WEEKLY', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'SD1', 'SD2', 'S_DAY1', 'S_DAY2', 'AUTO',
+]);
+
+/** `ACT_MODE` / `ACT_MODEL` as a domain mode, or `undefined` for a value the plugin does not know. */
+export function parsePanelThermostatMode(value: string | undefined, season: string | undefined): ThermostatMode | undefined {
+    const mode = value?.trim().toUpperCase() ?? '';
+    if (mode === 'OFF') return 'off';
+    if (PROGRAM_MODES.has(mode)) return 'auto';
+    // MAN_TMR: manual for a set time.
+    if (mode === 'MAN' || mode === 'MAN_TMR') return season?.trim().toUpperCase() === 'SUM' ? 'cool' : 'heat';
+    return undefined;
+}
+
 export function domainModeToHomeKitTarget(mode: ThermostatMode): 0 | 1 | 2 | 3 {
     switch (mode) {
         case 'heat':

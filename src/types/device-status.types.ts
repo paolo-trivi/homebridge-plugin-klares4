@@ -66,8 +66,12 @@ export interface ZoneStatus {
     bypassed: boolean;
     fault: boolean;
     open: boolean;
-    /** From the zone's `T` field; absent until the panel reports it. */
+    /** Tampered now (`STA: T`); absent until the panel reports a state. */
     tampered?: boolean;
+    /** Memories of past events, kept by the panel until they are cleared there; absent until reported. */
+    alarmMemory?: boolean;
+    tamperMemory?: boolean;
+    faultMemory?: boolean;
 }
 
 export interface ScenarioStatus {
