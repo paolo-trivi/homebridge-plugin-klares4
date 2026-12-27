@@ -155,6 +155,12 @@
                 "default": false,
                 "description": "Adds read-only contact sensors for the state of the panel itself: armed, alarm in progress, tamper, fault, mains power missing, battery problem, connection problem. Open means the condition is on. Off by default because everything connected to HomeKit, Matter or MQTT can then see whether the alarm is armed. It never arms or disarms."
             },
+            "exposePanelDetails": {
+                "title": "Expose Panel Details",
+                "type": "boolean",
+                "default": false,
+                "description": "Adds read-only sensors: full or partial arming, armed state and alarm of each partition, memories of past alarms, tampers and faults, SIM and cloud problems. The supply and battery voltages are published on MQTT only. The log names the peripheral or zone behind a fault or a tamper. Independent of Expose Panel Status. Off by default because everything connected can then see whether and how the alarm is armed. It never arms, disarms or resets."
+            },
             "exposeZoneTypes": {
                 "title": "Show Zones by Type",
                 "type": "boolean",
@@ -240,7 +246,7 @@
                 "type": "array",
                 "items": {
                     "type": "string",
-                    "pattern": "^[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$"
+                    "pattern": "^[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection|armed_(total|partial)|(alarm|tamper|fault)_memory|sim|cloud|(supply|battery)_voltage|partition_[0-9]+_(armed|alarm))$"
                 },
                 "default": [],
                 "description": "Numeric DOMUS sensor IDs (hides all three readings) or sensor_system_temp_in / sensor_system_temp_out for the panel's own temperatures; with Expose Panel Status also sensor_system_armed, _alarm, _tamper, _fault, _mains, _battery, _connection"
@@ -309,7 +315,7 @@
                             "type": "string",
                             "required": true,
                             "placeholder": "zone_18",
-                            "pattern": "^(zone|light|cover|gate|thermostat|scenario|sensor_(temp|hum|light|motion|contact))_[A-Za-z0-9_-]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$",
+                            "pattern": "^(zone|light|cover|gate|thermostat|scenario|sensor_(temp|hum|light|motion|contact))_[A-Za-z0-9_-]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection|armed_(total|partial)|(alarm|tamper|fault)_memory|sim|cloud|(supply|battery)_voltage|partition_[0-9]+_(armed|alarm))$",
                             "description": "ID as printed by the startup log and written in klares4-devices.json (also sensor_system_temp_in / sensor_system_temp_out for the panel's own temperatures)"
                         },
                         "name": {
@@ -372,7 +378,7 @@
                             "type": "string",
                             "required": true,
                             "placeholder": "light_18",
-                            "pattern": "^(zone|light|cover|gate|thermostat|output|scenario)_[0-9]+$|^sensor_((temp|hum|light)_)?[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$",
+                            "pattern": "^(zone|light|cover|gate|thermostat|output|scenario)_[0-9]+$|^sensor_((temp|hum|light)_)?[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection|armed_(total|partial)|(alarm|tamper|fault)_memory|sim|cloud|(supply|battery)_voltage|partition_[0-9]+_(armed|alarm))$",
                             "description": "ID as printed by the startup log and written in klares4-devices.json. For DOMUS sensors sensor_<id> works too: the name applies to temperature, humidity and light. For the panel's own temperatures use sensor_system_temp_in / sensor_system_temp_out (the name is used as written)."
                         },
                         "name": {
@@ -695,7 +701,7 @@
                                             "deviceId": {
                                                 "title": "Device ID",
                                                 "type": "string",
-                                                "pattern": "^(light_|cover_|gate_|zone_|thermostat_|scenario_)[0-9]+$|^sensor_(temp|hum|light)_[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection)$"
+                                                "pattern": "^(light_|cover_|gate_|zone_|thermostat_|scenario_)[0-9]+$|^sensor_(temp|hum|light)_[0-9]+$|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection|armed_(total|partial)|(alarm|tamper|fault)_memory|sim|cloud|(supply|battery)_voltage|partition_[0-9]+_(armed|alarm))$"
                                             },
                                             "deviceName": {
                                                 "title": "Device Name",
@@ -980,6 +986,9 @@
                     "items": [
                         {
                             "key": "exposePanelStatus"
+                        },
+                        {
+                            "key": "exposePanelDetails"
                         }
                     ]
                 },

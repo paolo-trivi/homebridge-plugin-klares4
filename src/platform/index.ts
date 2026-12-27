@@ -29,6 +29,7 @@ import { PlatformLifecycleService } from './platform-lifecycle-service';
 import { refreshKsaSections, reportDeprecatedKeys, resolveRuntimeConfig, toPlatformConfig, type RuntimeConfig } from './runtime-config';
 import { SyncLifecycle } from './sync-lifecycle';
 import type { AccessoryHandler, Lares4Config, RawLares4Config } from './types';
+import { isMqttOnlyDevice } from '../device-id';
 import { toErrorMessage } from '../errors';
 
 export type { AccessoryHandler, Lares4Config, MatterExposureConfig, DeviceListItem, DevicesList, RawLares4Config } from './types';
@@ -215,7 +216,7 @@ export class Lares4Platform implements DynamicPlatformPlugin {
         // Devices the exposure policy hides (arming scenarios included) count as
         // excluded in `resolveMatterPolicy`, so a cache-restored endpoint left
         // from an older version is pruned like one of a disabled category.
-        return this.discoveryService.resolveMatterPolicy(device).exposed;
+        return !isMqttOnlyDevice(device) && this.discoveryService.resolveMatterPolicy(device).exposed;
     }
 
     /** What tells this instance's block apart in config.json when it holds several. */

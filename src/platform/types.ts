@@ -81,6 +81,7 @@ export interface RawLares4Config extends PlatformConfig {
     excludeScenarios?: unknown;
     exposePartialArmScenarios?: unknown;
     exposePanelStatus?: unknown;
+    exposePanelDetails?: unknown;
     exposeZoneTypes?: unknown;
     exposeOutputs?: unknown;
     exposeScenarios?: unknown;
@@ -131,6 +132,8 @@ export interface Lares4Config extends PlatformConfig {
     exposePartialArmScenarios?: boolean;
     /** Expose the state of the panel itself (armed, alarm, tamper, faults) as read-only sensors. Default false. */
     exposePanelStatus?: boolean;
+    /** Expose the detail of the state of the panel (partitions, memories, SIM, cloud, voltages). Default false. */
+    exposePanelDetails?: boolean;
     /** Show motion, smoke and flood zones as such instead of as contacts. Default false. */
     exposeZoneTypes?: boolean;
     /** Outputs of an unrecognized category (GEN, IRR, none) exposed anyway: `[{ outputId, exposeAs }]`. */

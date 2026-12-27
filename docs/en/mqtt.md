@@ -51,6 +51,8 @@ A gate publishes the generic shape `{"active": false}`, which is not a real stat
 
 With `exposePanelStatus`, the `sensor_system_*` status sensors have `sensorType` `contact`, `value` `1` when the condition is on and `0` when it is not, and `codes`, a list of the raw panel codes (`["PS_MISS"]`; for `sensor_system_armed` always one code, `["D"]` when disarmed). Other sensors have no `codes`.
 
+With `exposePanelDetails`, the added sensors have the same form; `sensor_system_supply_voltage` and `sensor_system_battery_voltage` have `sensorType` `voltage`, `unit` `V`, the volts in `value` and no `codes`.
+
 ## Availability: `<prefix>/status`
 
 Retained, QoS `mqtt.qos`, whatever `mqtt.retain` says.

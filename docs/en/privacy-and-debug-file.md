@@ -25,6 +25,7 @@ Masked by key, at any depth, in frames in both directions, in device snapshots a
 
 - credentials, by family and in any spelling (`PIN`, `USER_PIN`, `userPin`, `PINCODE`, `PIN1`): `pin`, `pwd`, `passwd`, `password`, `passcode`, `pass`, `secret`, `token`, and `code` when it stands alone or follows a word such as `pin`, `user`, `access` or `security` (`ERROR_CODE` and `RESULT_CODE` stay readable). A key that merely contains the letters (`PING`, `PASSIVE`) is not masked. The log uses the same rule;
 - identifiers, by family: `serial`, `sn`, `mac`, `imei`, `iccid`, `email` (`SERIAL_NUMBER`, `macAddress`, ...);
+- the home network and the mobile line of the panel: `IP_ADDR`, `GATEWAY`, `SUBNET_MASK`, `DNS_1`, `DNS_2`, `NETBIOS_NAME`, `SERVER_NAME`, `CARRIER`;
 - position: `LAT`, `LONG`, `LON`, `LNG`, `LATITUDE`, `LONGITUDE`, `POSITION` in frames, and the sunrise and sunset times (`DAWN`, `DUSK`), which together with the date reveal latitude and longitude. The opening of a cover in the device snapshots (`status.position`, a plain number) is kept;
 - identity: the account description and ID (`DESCRIPTION`, `ID_ACCOUNT`) and the panel identifier that frames from the panel carry in `SENDER`.
 

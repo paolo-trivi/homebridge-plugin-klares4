@@ -54,7 +54,7 @@ export interface ThermostatStatus {
 }
 
 export interface SensorStatus {
-    sensorType: 'temperature' | 'humidity' | 'light' | 'motion' | 'contact';
+    sensorType: 'temperature' | 'humidity' | 'light' | 'motion' | 'contact' | 'voltage';
     value: number;
     unit?: string;
     /** Raw panel codes behind `value` (panel status sensors only), for example `['PS_MISS']`. */

@@ -32,6 +32,10 @@ export interface RealtimeStatusData {
     STATUS_TEMPERATURES?: KseniaTemperatureStatusRaw[];
     STATUS_ZONES?: KseniaZoneStatusRaw[];
     STATUS_SYSTEM?: SystemTemperatureData[];
+    /** Registered only with `exposePanelDetails`; read defensively by `PanelDetailsUpdater`. */
+    STATUS_PANEL?: unknown;
+    STATUS_CONNECTION?: unknown;
+    STATUS_PARTITIONS?: unknown;
 }
 
 export interface SystemTemperatureData {

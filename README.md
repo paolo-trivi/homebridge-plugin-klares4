@@ -146,6 +146,7 @@ How values are read:
 | `scenarioAutoOffDelay` | integer | 500 | 100..5000 | Milliseconds before a scenario switch, or a gate, returns to Off after it was triggered |
 | `exposePartialArmScenarios` | boolean | false | — | Exposes partial-arm scenarios (category `PARTIAL`). Off by default: they are neither exposed nor runnable, like ARM/DISARM scenarios, which are never exposed. Turn it on only if you accept that anyone who can operate the switch (voice assistants, scenes, automations, MQTT) can partially arm the alarm without a PIN prompt |
 | `exposePanelStatus` | boolean | false | — | Read-only contact sensors for the state of the panel itself: armed, alarm, tamper, fault, mains power, battery, connection. Off by default: everything connected to HomeKit, Matter or MQTT can then see whether the alarm is armed. See [Panel status](#panel-status) |
+| `exposePanelDetails` | boolean | false | — | More read-only sensors of the panel: full or partial arming, each partition, memories, SIM, cloud; voltages on MQTT only. Independent of `exposePanelStatus`. See [Panel details](#panel-details) |
 | `exposeZoneTypes` | boolean | false | — | Shows zones of category `IMOV` and `EMOV` as motion sensors, `SMOKE` and `FIRE` as smoke sensors, `FLOOD` as leak sensors. Every other zone stays a contact sensor. Changing it replaces those accessories: rooms and automations may have to be set again |
 | `exposeOutputs` | array | [] | — | Outputs of an unrecognized category to expose anyway: `[{ outputId, exposeAs }]`, `outputId` the numeric output ID, `exposeAs` only `"light"` (what an empty value means). See [Exposure policy](#exposure-policy-fail-closed) |
 | `exposeScenarios` | array | [] | — | Scenarios of an unknown category to expose anyway: `[{ scenarioId }]`. Never exposes ARM/DISARM; PARTIAL follows `exposePartialArmScenarios` only |
@@ -260,7 +261,25 @@ With `exposePanelStatus` the plugin adds seven read-only contact sensors for the
 
 The names are in Italian by default: change them with `customNames`. On MQTT the payload also carries `codes`, the raw codes of the panel (`["D"]` disarmed, `["P"]` partially armed, `["PS_MISS"]`). A sensor appears only after the panel has reported its field. While the panel is unreachable the sensors keep their last state.
 
-Disarmed and partially armed were observed on a real panel. The full-arm code and the lists during a real alarm, tamper or fault were not: any arming code other than `D` counts as armed, and an unknown fault code turns on the general fault only. Do not use these sensors as your only alarm notification.
+Disarmed and partially armed were observed on a real panel. The full-arm code (`T`, from the code of the panel's web UI) and the lists during a real alarm, tamper or fault were not: any arming code other than `D` counts as armed, and an unknown fault code turns on the general fault only. Do not use these sensors as your only alarm notification.
+
+#### Panel details
+
+With `exposePanelDetails` the plugin adds more read-only contact sensors, with the same rule (**open means the condition is on**). It does not need `exposePanelStatus`.
+
+| Device ID | Open when |
+|---|---|
+| `sensor_system_armed_total`, `sensor_system_armed_partial` | The panel is fully armed, partially armed (entry and exit delay included) |
+| `sensor_system_partition_<n>_armed` | Partition `<n>` is armed (entry and exit time included) |
+| `sensor_system_partition_<n>_alarm` | An alarm is in progress in partition `<n>` |
+| `sensor_system_alarm_memory`, `sensor_system_tamper_memory`, `sensor_system_fault_memory` | The panel keeps the memory of a past alarm, tamper or fault; it is cleared on the panel |
+| `sensor_system_sim` | SIM expired or low on credit (`SIM_DATE`, `SIM_CRE`) |
+| `sensor_system_cloud` | The panel is not connected to its cloud |
+| `sensor_system_supply_voltage`, `sensor_system_battery_voltage` | MQTT only: volts, in `value`. HomeKit and Matter have no voltage sensor. Changes below 0.2 V are not published |
+
+When the panel reports a fault or a tamper, the log also names the peripheral or zone, as the panel calls it. Partition names come from the panel. If the panel refuses these data, the plugin works without them. A partition deleted on the panel keeps its sensors until you list them in `excludeSensors`.
+
+Disarmed partitions, the cloud and the voltages were observed on a real panel. The other states come from the code of the panel's web UI; one the plugin does not know leaves the sensor unchanged.
 
 ### Supported accessory types
 
@@ -625,6 +644,7 @@ Come vengono letti i valori:
 | `scenarioAutoOffDelay` | integer | 500 | 100..5000 | Millisecondi prima che l'interruttore di uno scenario, o un cancello, torni a Off dopo l'attivazione |
 | `exposePartialArmScenarios` | boolean | false | — | Espone gli scenari di inserimento parziale (categoria `PARTIAL`). Disattivato di default: non sono né esposti né eseguibili, come gli scenari ARM/DISARM, che non vengono mai esposti. Attivalo solo se accetti che chiunque possa azionare l'interruttore (assistenti vocali, scene, automazioni, MQTT) possa inserire parzialmente l'allarme senza che venga chiesto il PIN |
 | `exposePanelStatus` | boolean | false | — | Sensori di contatto in sola lettura per lo stato della centrale: inserita, allarme, manomissione, guasto, rete elettrica, batteria, connessione. Disattivato di default: tutto ciò che è collegato a HomeKit, Matter o MQTT può vedere se l'allarme è inserito. Vedi [Stato della centrale](#stato-della-centrale) |
+| `exposePanelDetails` | boolean | false | — | Altri sensori in sola lettura della centrale: inserimento totale o parziale, ogni partizione, memorie, SIM, cloud; tensioni solo su MQTT. Indipendente da `exposePanelStatus`. Vedi [Dettagli della centrale](#dettagli-della-centrale) |
 | `exposeZoneTypes` | boolean | false | — | Mostra le zone di categoria `IMOV` ed `EMOV` come sensori di movimento, `SMOKE` e `FIRE` come sensori di fumo, `FLOOD` come sensori di allagamento. Ogni altra zona resta un sensore di contatto. Cambiarla sostituisce quegli accessori: stanze e automazioni possono essere da reimpostare |
 | `exposeOutputs` | array | [] | — | Uscite di categoria non riconosciuta da esporre comunque: `[{ outputId, exposeAs }]`, `outputId` l'ID numerico dell'uscita, `exposeAs` solo `"light"` (ciò che significa un valore vuoto). Vedi [Politica di esposizione](#politica-di-esposizione-fail-closed) |
 | `exposeScenarios` | array | [] | — | Scenari di categoria sconosciuta da esporre comunque: `[{ scenarioId }]`. Non espone mai ARM/DISARM; PARTIAL segue solo `exposePartialArmScenarios` |
@@ -739,7 +759,25 @@ Con `exposePanelStatus` il plugin aggiunge sette sensori di contatto in sola let
 
 I nomi predefiniti sono in italiano: si cambiano con `customNames`. Su MQTT il payload contiene anche `codes`, i codici grezzi della centrale (`["D"]` disinserita, `["P"]` inserita in parte, `["PS_MISS"]`). Un sensore compare solo dopo che la centrale ha riportato il suo campo. Mentre la centrale non è raggiungibile i sensori mantengono l'ultimo stato.
 
-Disinserita e inserita in parte sono state osservate su una centrale reale. Il codice dell'inserimento totale e gli elenchi durante un allarme, una manomissione o un guasto reali no: qualsiasi codice di inserimento diverso da `D` vale come inserita, e un codice di guasto sconosciuto attiva solo il guasto generale. Non usare questi sensori come unico avviso di allarme.
+Disinserita e inserita in parte sono state osservate su una centrale reale. Il codice dell'inserimento totale (`T`, dal codice dell'interfaccia web della centrale) e gli elenchi durante un allarme, una manomissione o un guasto reali no: qualsiasi codice di inserimento diverso da `D` vale come inserita, e un codice di guasto sconosciuto attiva solo il guasto generale. Non usare questi sensori come unico avviso di allarme.
+
+#### Dettagli della centrale
+
+Con `exposePanelDetails` il plugin aggiunge altri sensori di contatto in sola lettura, con la stessa regola (**aperto vuol dire che la condizione è presente**). Non richiede `exposePanelStatus`.
+
+| ID dispositivo | Aperto quando |
+|---|---|
+| `sensor_system_armed_total`, `sensor_system_armed_partial` | La centrale è inserita del tutto, in parte (ritardi di ingresso e uscita compresi) |
+| `sensor_system_partition_<n>_armed` | La partizione `<n>` è inserita (tempi di ingresso e uscita compresi) |
+| `sensor_system_partition_<n>_alarm` | C'è un allarme in corso nella partizione `<n>` |
+| `sensor_system_alarm_memory`, `sensor_system_tamper_memory`, `sensor_system_fault_memory` | La centrale conserva la memoria di un allarme, una manomissione o un guasto passati; si azzera sulla centrale |
+| `sensor_system_sim` | SIM scaduta o con poco credito (`SIM_DATE`, `SIM_CRE`) |
+| `sensor_system_cloud` | La centrale non è collegata al suo cloud |
+| `sensor_system_supply_voltage`, `sensor_system_battery_voltage` | Solo MQTT: volt, in `value`. HomeKit e Matter non hanno un sensore di tensione. Le variazioni sotto 0,2 V non vengono pubblicate |
+
+Quando la centrale segnala un guasto o una manomissione, il log nomina anche la periferica o la zona, come la chiama la centrale. I nomi delle partizioni arrivano dalla centrale. Se la centrale rifiuta questi dati, il plugin funziona senza. Una partizione cancellata sulla centrale conserva i suoi sensori finché non li elenchi in `excludeSensors`.
+
+Le partizioni disinserite, il cloud e le tensioni sono stati osservati su una centrale reale. Gli altri stati vengono dal codice dell'interfaccia web della centrale; uno che il plugin non conosce lascia invariato il sensore.
 
 ### Tipi di accessori supportati
 

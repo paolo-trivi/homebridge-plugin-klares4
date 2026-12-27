@@ -117,7 +117,16 @@ La centrale invia le zone cambiate circa una volta al secondo, con lo stato che 
 
 ### Stato della centrale (`STATUS_SYSTEM`)
 
-Oltre a `TEMP`, una voce contiene `ARM` (`S` è il codice di stato: `D` disinserita, `P` inserita in parte; `D` è il nome libero della modalità), gli elenchi attivi `ALARM`, `TAMPER` e `FAULT`, e le loro memorie `ALARM_MEM`, `TAMPER_MEM` e `FAULT_MEM`. Un aggiornamento realtime contiene solo i campi cambiati. Con `exposePanelStatus` il plugin legge `ARM.S` e gli elenchi attivi; un campo assente o illeggibile lascia invariato il sensore, le memorie e il nome della modalità non vengono usati. Non ancora osservati su una centrale reale: il codice dell'inserimento totale e gli elenchi attivi non vuoti.
+Oltre a `TEMP`, una voce contiene `ARM` (`S` è il codice di stato: `D` disinserita, `P` inserita in parte, `T` inserita del tutto, con `_IN` o `_OUT` mentre corre un ritardo; `D` è il nome libero della modalità), gli elenchi attivi `ALARM`, `TAMPER` e `FAULT`, e le loro memorie `ALARM_MEM`, `TAMPER_MEM` e `FAULT_MEM`. Un aggiornamento realtime contiene solo i campi cambiati. Con `exposePanelStatus` il plugin legge `ARM.S` e gli elenchi attivi; un campo assente o illeggibile lascia invariato il sensore, il nome della modalità non viene usato. Le memorie vengono lette solo con `exposePanelDetails`. Non ancora osservati su una centrale reale: il codice dell'inserimento totale (viene dall'interfaccia web della centrale) e gli elenchi attivi non vuoti.
+
+### Dettagli della centrale (`exposePanelDetails`)
+
+- `READ` di `PARTITIONS` prima della registrazione, per i nomi (`DES`). Un rifiuto non viene segnalato.
+- `STATUS_PARTITIONS`, `STATUS_CONNECTION` e `STATUS_PANEL` si aggiungono alla registrazione realtime. Se la centrale la rifiuta, il plugin si registra di nuovo senza di loro nella stessa sessione.
+- `STATUS_PARTITIONS`: `ARM` è `D` disinserita, `IA` inserita, `DA` inserita con ritardo, `IT` tempo di ingresso, `OT` tempo di uscita; `AST` è `OK`, `AL` allarme in corso, `AM` memoria.
+- `STATUS_CONNECTION`: si usa solo `CLOUD.STATE` (`OPERATIVE`). Il frame contiene anche identificativi di rete e della linea mobile, mascherati nel file di debug.
+- `STATUS_PANEL`: `M` tensione di alimentazione, `B` della batteria. Arriva ogni pochi secondi e può essere parziale.
+- `STATUS_FAULTS` e `STATUS_TAMPERS` non danno dati in realtime: vengono letti quando `STATUS_SYSTEM` segnala un guasto o una manomissione nuovi. Ogni codice elenca le sue voci (`TYPE`, `DES`, `STA`; una `STA` con una `M` è una memoria).
 
 ### Valori dei sensori
 

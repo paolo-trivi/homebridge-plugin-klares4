@@ -1,4 +1,5 @@
 import type { Logger } from 'homebridge';
+import type { PanelDetailRead } from './panel-details-updater';
 import type { WebSocketClientState } from './types';
 
 /**
@@ -6,6 +7,7 @@ import type { WebSocketClientState } from './types';
  * synchronization that a login starts.
  * - `expected`: `PRG_THERMOSTATS` answered `CMD_NOT_AVAILABLE`, which the
  *   panel does at every login; nothing to report.
+ *   The same for the reads of `exposePanelDetails`, which nothing depends on.
  * - `fatal`: a discovery read (`ZONES`, `MULTI_TYPES`). Without it the plugin
  *   does not know the devices, so the sync is not complete: the session is
  *   closed and retried with the reconnection backoff, up to
@@ -18,10 +20,12 @@ import type { WebSocketClientState } from './types';
 export type ReadRefusalImpact = 'expected' | 'fatal' | 'degraded';
 
 const DISCOVERY_READS = new Set(['ZONES', 'MULTI_TYPES']);
+const OPTIONAL_READS = new Set<string>(['PARTITIONS', 'STATUS_FAULTS', 'STATUS_TAMPERS'] satisfies PanelDetailRead[]);
 
 export function readRefusalImpact(payloadType: unknown, detail: string | undefined): ReadRefusalImpact {
     const type = typeof payloadType === 'string' ? payloadType.toUpperCase() : '';
     if (type === 'PRG_THERMOSTATS' && detail?.toUpperCase() === 'CMD_NOT_AVAILABLE') return 'expected';
+    if (OPTIONAL_READS.has(type)) return 'expected';
     return DISCOVERY_READS.has(type) ? 'fatal' : 'degraded';
 }
 

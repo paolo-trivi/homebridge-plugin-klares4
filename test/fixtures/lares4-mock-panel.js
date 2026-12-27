@@ -50,6 +50,8 @@ function startMockPanel({ data = {}, failReads = [], onMessage } = {}) {
         logins: 0,
         data: { ...DEFAULT_DATA, ...data },
         failReads: new Set(failReads),
+        /** Realtime types whose registration is refused. */
+        refuseRealtime: new Set(),
     };
     server.on('connection', (socket) => {
         panel.sockets.push(socket);
@@ -72,6 +74,8 @@ function startMockPanel({ data = {}, failReads = [], onMessage } = {}) {
                     STATUS_OUTPUTS: () => ok({ STATUS_OUTPUTS: d.STATUS_OUTPUTS }),
                     STATUS_BUS_HA_SENSORS: () => ok({ STATUS_BUS_HA_SENSORS: d.STATUS_BUS_HA_SENSORS }),
                     STATUS_SYSTEM: () => ok({ STATUS_SYSTEM: d.STATUS_SYSTEM }),
+                    ...Object.fromEntries(['PARTITIONS', 'STATUS_FAULTS', 'STATUS_TAMPERS'].filter((name) => d[name])
+                        .map((name) => [name, () => ok({ [name]: d[name] })])),
                 };
                 const answer = !panel.failReads.has(type) && answers[type];
                 socket.send(frame('READ_RES', message.ID, type, answer
@@ -80,10 +84,18 @@ function startMockPanel({ data = {}, failReads = [], onMessage } = {}) {
                 return;
             }
             if (message.CMD === 'REALTIME') {
+                const refused = message.PAYLOAD.TYPES.find((name) => panel.refuseRealtime.has(name));
+                if (refused) {
+                    socket.send(frame('REALTIME_RES', message.ID, 'REGISTER_ACK', { RESULT: 'FAIL', RESULT_DETAIL: 'WRONG_TYPE' }));
+                    return;
+                }
+                const details = ['STATUS_PANEL', 'STATUS_CONNECTION', 'STATUS_PARTITIONS']
+                    .filter((name) => d[name] && message.PAYLOAD.TYPES.includes(name));
                 socket.send(frame('REALTIME_RES', message.ID, 'REGISTER_ACK', {
                     RESULT: 'OK', RESULT_DETAIL: 'REALTIME_START_OK',
                     STATUS_OUTPUTS: d.STATUS_OUTPUTS, STATUS_BUS_HA_SENSORS: d.STATUS_BUS_HA_SENSORS,
                     STATUS_ZONES: d.STATUS_ZONES, STATUS_SYSTEM: d.STATUS_SYSTEM,
+                    ...Object.fromEntries(details.map((name) => [name, d[name]])),
                 }));
                 return;
             }

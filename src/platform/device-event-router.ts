@@ -1,5 +1,6 @@
 import type { Logger } from 'homebridge';
 import { errorDetail, runIsolated } from '../isolation';
+import { isMqttOnlyDevice } from '../device-id';
 import type { MqttBridge } from '../mqtt-bridge';
 import type { KseniaDevice } from '../types';
 import type { AccessoryRegistry } from './accessory-registry';
@@ -74,6 +75,7 @@ export class DeviceEventRouter {
         this.reportedThisSync.add(device.id);
         log.debug(`Device discovered: ${sharedDevice.type} - ${sharedDevice.name}`);
 
+        if (isMqttOnlyDevice(device)) return true;
         this.isolate(device, 'HAP', () => this.addToHap(sharedDevice));
         this.isolate(device, 'Matter', () => {
             this.deps.matterRegistry.addOrUpdateAccessory(matterDevice).catch((err: unknown) => {
@@ -96,8 +98,10 @@ export class DeviceEventRouter {
         this.reportedThisSync.add(device.id);
         log.debug(`Device status update: ${sharedDevice.name}`);
 
-        this.isolate(device, 'HAP', () => this.deps.accessoryRegistry.updateAccessory(sharedDevice));
+        const mqttOnly = isMqttOnlyDevice(device);
+        if (!mqttOnly) this.isolate(device, 'HAP', () => this.deps.accessoryRegistry.updateAccessory(sharedDevice));
         this.isolate(device, 'MQTT', () => this.deps.getMqttBridge()?.publishDeviceState(sharedDevice));
+        if (mqttOnly) return true;
         this.isolate(device, 'Matter', () => {
             this.deps.matterRegistry.updateAccessoryState(matterDevice).catch((err: unknown) => {
                 log.warn(`[Matter] State update error for ${matterDevice.name}:`, toErrorMessage(err));

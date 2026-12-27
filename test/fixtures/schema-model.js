@@ -153,6 +153,7 @@ function completeConfig() {
         scenarioAutoOffDelay: 700,
         exposePartialArmScenarios: true,
         exposePanelStatus: true,
+        exposePanelDetails: true,
         exposeZoneTypes: true,
         exposeOutputs: [{ outputId: '12', exposeAs: 'light' }, { outputId: '13', exposeAs: 'light' }],
         exposeScenarios: [{ scenarioId: '4' }, { scenarioId: '6' }],

@@ -14,7 +14,8 @@ import { CommandSender } from './command-sender';
 import { resolveScenarioExposure, scenarioOptInIds } from './device-parsers';
 import { type MutationOutcome, mutationOptions, reportMutationOutcome } from './command-outcome';
 import { coverStoppedMatches, coverTargetMatches, dimmerLevelMatches, lightStateMatches } from './output-state-matchers';
-import { ValidationKlaresError } from '../errors';
+import { PANEL_DETAIL_TYPES, type PanelDetailRead } from './panel-details-updater';
+import { toErrorMessage, ValidationKlaresError } from '../errors';
 
 const SCENARIO_REFUSAL = {
     'arming': 'it arms or disarms the alarm',
@@ -48,6 +49,8 @@ interface CommandServiceDeps {
 export class CommandService {
     private readonly thermostatCommands: ThermostatCommandService;
     private readonly commandSender: CommandSender;
+    /** The latest realtime registration included the types of `exposePanelDetails`. */
+    private detailsRegistered = false;
 
     constructor(private readonly deps: CommandServiceDeps) {
         this.commandSender = new CommandSender(deps);
@@ -97,6 +100,29 @@ export class CommandService {
         await this.sendKseniaCommand('READ', 'STATUS_SYSTEM', { ID_LOGIN: this.deps.state.idLogin });
         await this.sendKseniaCommand('READ', 'PRG_THERMOSTATS', { ID_LOGIN: this.deps.state.idLogin, ID_READ: 'ALL', ID_ITEMS_RANGE: ['ALL', 'ALL'] });
         await this.sendKseniaCommand('READ', 'CFG_THERMOSTATS', { ID_LOGIN: this.deps.state.idLogin, ID_READ: 'ALL', ID_ITEMS_RANGE: ['ALL', 'ALL'] });
+        if (this.deps.options.exposePanelDetails) await this.requestPanelDetail('PARTITIONS');
+        await this.registerRealtime(this.deps.options.exposePanelDetails === true);
+    }
+
+    /** One read of `exposePanelDetails`: nothing depends on its answer. */
+    public async requestPanelDetail(type: PanelDetailRead): Promise<void> {
+        await this.sendKseniaCommand('READ', type, { ID_LOGIN: this.deps.state.idLogin, ID_ITEMS_RANGE: ['ALL', 'ALL'] });
+    }
+
+    /**
+     * The panel refused the registration. If it included the types of
+     * `exposePanelDetails` it is sent again without them, once per login.
+     */
+    public retryBaseRegistration(): boolean {
+        if (!this.detailsRegistered) return false;
+        this.registerRealtime(false).catch((error: unknown): void => {
+            this.deps.log.error('Error registering for realtime updates:', toErrorMessage(error));
+        });
+        return true;
+    }
+
+    private async registerRealtime(details: boolean): Promise<void> {
+        this.detailsRegistered = details;
         await this.sendKseniaCommand('REALTIME', 'REGISTER', {
             ID_LOGIN: this.deps.state.idLogin,
             TYPES: [
@@ -106,6 +132,7 @@ export class CommandService {
                 'STATUS_SYSTEM',
                 'STATUS_TEMPERATURES',
                 'SCENARIOS',
+                ...(details ? PANEL_DETAIL_TYPES : []),
             ],
         });
     }
