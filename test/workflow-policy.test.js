@@ -140,6 +140,14 @@ test('the publish job takes the build artifact by ID and checks the digest the b
     assert.doesNotMatch(publish, /actions\/checkout|npm ci|npm install|npm run/);
 });
 
+test('npm publish gets a path that npm cannot mistake for a GitHub repository', () => {
+    const commands = runScripts(workflows['release-publish.yml'])
+        .flatMap((script) => script.split('\n'))
+        .filter((line) => /\bnpm publish\b/.test(line));
+    assert.equal(commands.length, 1);
+    assert.match(commands[0], /\bnpm publish "\.\/release-pack\/\$\{TARBALL\}"/);
+});
+
 test('no release job restores a cache', () => {
     const source = workflows['release-publish.yml'];
     assert.doesNotMatch(source, /^\s+cache:/m);
