@@ -6,7 +6,7 @@
  * reading is left out, so the endpoint keeps the last valid one.
  */
 
-import type { KseniaDevice, KseniaThermostat } from '../types';
+import type { KseniaDevice, KseniaThermostat, KseniaZone } from '../types';
 import { buildThermostatMatterState } from './matter-thermostat-mapper';
 import {
     coverLift, finiteNumber, humidityMeasuredValue, illuminanceMeasuredValue, levelFromBrightness, temperatureMeasuredValue,
@@ -16,6 +16,21 @@ export interface PendingMatterStateUpdate {
     clusterName: string;
     attributes: Record<string, unknown>;
     partId?: string;
+}
+
+/**
+ * The cluster a zone reports on, for its `sensorKind`. `stateValue` has
+ * opposite meanings: contact closed on a ContactSensor, water found on a
+ * WaterLeakDetector.
+ */
+export function zoneMatterState({ sensorKind, status }: KseniaZone): PendingMatterStateUpdate {
+    switch (sensorKind) {
+        case 'motion': return { clusterName: 'occupancySensing', attributes: { occupancy: { occupied: status.open } } };
+        case 'leak': return { clusterName: 'booleanState', attributes: { stateValue: status.open } };
+        // Matter enums: AlarmState 0 normal, 2 critical; ExpressedState 0 normal, 1 smoke alarm.
+        case 'smoke': return { clusterName: 'smokeCoAlarm', attributes: { smokeState: status.open ? 2 : 0, expressedState: status.open ? 1 : 0 } };
+        default: return { clusterName: 'booleanState', attributes: { stateValue: !status.open } };
+    }
 }
 
 /**
@@ -100,7 +115,7 @@ export function buildStateUpdates(
         }
 
         case 'zone':
-            out.push({ clusterName: 'booleanState', attributes: { stateValue: !device.status.open } });
+            out.push(zoneMatterState(device));
             break;
 
         case 'scenario':

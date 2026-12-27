@@ -155,6 +155,12 @@
                 "default": false,
                 "description": "Adds read-only contact sensors for the state of the panel itself: armed, alarm in progress, tamper, fault, mains power missing, battery problem, connection problem. Open means the condition is on. Off by default because everything connected to HomeKit, Matter or MQTT can then see whether the alarm is armed. It never arms or disarms."
             },
+            "exposeZoneTypes": {
+                "title": "Show Zones by Type",
+                "type": "boolean",
+                "default": false,
+                "description": "Shows the zones the panel lists as motion detectors, smoke or fire detectors and flood detectors as motion, smoke and leak sensors. When off (default) every zone is a contact sensor. Changing it replaces those accessories: they may appear as new in Apple Home, Alexa and Google, with rooms and automations to set again."
+            },
             "exposeOutputs": {
                 "title": "Expose These Outputs Anyway",
                 "description": "Outputs of a category the plugin does not recognize (GEN such as sirens, alarm bridges, indicators or door strikes; IRR irrigation; no category) are not exposed to HomeKit, Matter or MQTT and cannot be controlled. Add an output here only if it is safe to switch it from voice assistants, scenes and automations (\"turn off all the lights\" included). The startup log lists the hidden outputs with the exact entry to add.",
@@ -974,6 +980,16 @@
                     "items": [
                         {
                             "key": "exposePanelStatus"
+                        }
+                    ]
+                },
+                {
+                    "type": "fieldset",
+                    "title": "Zones",
+                    "expandable": false,
+                    "items": [
+                        {
+                            "key": "exposeZoneTypes"
                         }
                     ]
                 },

@@ -27,7 +27,7 @@ Il log stampa un riepilogo dei dispositivi scoperti con i loro ID, e lo ripete s
 Output e scenari vengono classificati prima che venga esposto qualsiasi cosa. Ciò che il plugin non riconosce **non viene esposto** (politica fail-closed):
 
 - Output: `LIGHT` diventa `light_*`, `ROLL` diventa `cover_*`, `GATE` con modalità `M` diventa `gate_*` (altre modalità: `cover_*`), le categorie dei termostati diventano `thermostat_*`. Qualsiasi altro output (`GEN`, `IRR`, senza categoria) è nascosto, a meno che sia elencato in `exposeOutputs`, che lo espone come `light_*`.
-- Le zone diventano `zone_*`.
+- Le zone diventano `zone_*`: sensori di contatto, oppure di movimento, fumo e allagamento secondo la categoria della centrale con `exposeZoneTypes`.
 - Gli scenari diventano `scenario_*` quando la centrale li elenca come `GEN`. `ARM` e `DISARM` non vengono mai esposti; `PARTIAL` solo con `exposePartialArmScenarios`; le categorie sconosciute o mancanti solo tramite `exposeScenarios`.
 - I sensori del bus DOMUS diventano `sensor_temp_*`, `sensor_hum_*` e `sensor_light_*`; le temperature proprie della centrale sono `sensor_system_temp_in` e `sensor_system_temp_out`.
 - Lo stato della centrale diventa `sensor_system_armed`, `sensor_system_alarm`, `sensor_system_tamper`, `sensor_system_fault`, `sensor_system_mains`, `sensor_system_battery` e `sensor_system_connection`, solo con `exposePanelStatus`.

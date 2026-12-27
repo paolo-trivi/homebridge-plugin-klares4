@@ -43,7 +43,7 @@ If you already run Home Assistant, both options are valid; this plugin is the si
 
 ### Features
 
-- **Security zones** as contact sensors, with bypass and tamper status.
+- **Security zones** as contact sensors, with bypass and tamper status; optionally as motion, smoke and leak sensors, by the type the panel gives them.
 - **Lights** (on/off, and brightness for dimmers), **covers** (position), **gates** (momentary), **scenarios** (momentary switches) and **thermostats** (Off/Heat/Cool/Auto).
 - **Environmental sensors**: temperature, humidity and light from the DOMUS bus, plus the panel's own internal and external temperatures.
 - **Panel status** (opt-in): armed, alarm, tamper, fault, mains power, battery and connection as read-only contact sensors. See [Panel status](#panel-status).
@@ -146,6 +146,7 @@ How values are read:
 | `scenarioAutoOffDelay` | integer | 500 | 100..5000 | Milliseconds before a scenario switch, or a gate, returns to Off after it was triggered |
 | `exposePartialArmScenarios` | boolean | false | — | Exposes partial-arm scenarios (category `PARTIAL`). Off by default: they are neither exposed nor runnable, like ARM/DISARM scenarios, which are never exposed. Turn it on only if you accept that anyone who can operate the switch (voice assistants, scenes, automations, MQTT) can partially arm the alarm without a PIN prompt |
 | `exposePanelStatus` | boolean | false | — | Read-only contact sensors for the state of the panel itself: armed, alarm, tamper, fault, mains power, battery, connection. Off by default: everything connected to HomeKit, Matter or MQTT can then see whether the alarm is armed. See [Panel status](#panel-status) |
+| `exposeZoneTypes` | boolean | false | — | Shows zones of category `IMOV` and `EMOV` as motion sensors, `SMOKE` and `FIRE` as smoke sensors, `FLOOD` as leak sensors. Every other zone stays a contact sensor. Changing it replaces those accessories: rooms and automations may have to be set again |
 | `exposeOutputs` | array | [] | — | Outputs of an unrecognized category to expose anyway: `[{ outputId, exposeAs }]`, `outputId` the numeric output ID, `exposeAs` only `"light"` (what an empty value means). See [Exposure policy](#exposure-policy-fail-closed) |
 | `exposeScenarios` | array | [] | — | Scenarios of an unknown category to expose anyway: `[{ scenarioId }]`. Never exposes ARM/DISARM; PARTIAL follows `exposePartialArmScenarios` only |
 | `devicesSummaryDelay` | integer | 2000 | 500..10000 | Milliseconds to wait before the device summary is printed in the log |
@@ -265,7 +266,7 @@ Disarmed and partially armed were observed on a real panel. The full-arm code an
 
 | Device | HomeKit type | Control and state |
 |---|---|---|
-| Security zone | Contact Sensor | Open/closed, bypass, tamper. A zone the panel has not reported yet shows "No Response" |
+| Security zone | Contact Sensor; Motion, Smoke or Leak Sensor with `exposeZoneTypes` | Open/closed (motion, smoke, leak), bypass, tamper. A zone the panel has not reported yet shows "No Response" |
 | Light | Lightbulb | On/off, and brightness for dimmers. Setting brightness on a light that is not dimmable is an error |
 | Cover | Window Covering | Position 0-100 %, up/down/stop; travel time from `maxSeconds` (HomeKit) |
 | Gate | Switch (momentary) | A press runs the pulse; pressing again while the pulse waits for the panel is refused |
@@ -521,7 +522,7 @@ Se usi già Home Assistant, entrambe le opzioni sono valide; questo plugin è la
 
 ### Caratteristiche
 
-- **Zone di sicurezza** come sensori di contatto, con stato di bypass e manomissione.
+- **Zone di sicurezza** come sensori di contatto, con stato di bypass e manomissione; a scelta come sensori di movimento, fumo e allagamento, secondo il tipo assegnato dalla centrale.
 - **Luci** (on/off, e luminosità per i dimmer), **tapparelle** (posizione), **cancelli** (impulso), **scenari** (interruttori a impulso) e **termostati** (Off/Heat/Cool/Auto).
 - **Sensori ambientali**: temperatura, umidità e luminosità dal bus DOMUS, più le temperature interna ed esterna della centrale.
 - **Stato della centrale** (da attivare): inserita, allarme, manomissione, guasto, rete elettrica, batteria e connessione come sensori di contatto in sola lettura. Vedi [Stato della centrale](#stato-della-centrale).
@@ -624,6 +625,7 @@ Come vengono letti i valori:
 | `scenarioAutoOffDelay` | integer | 500 | 100..5000 | Millisecondi prima che l'interruttore di uno scenario, o un cancello, torni a Off dopo l'attivazione |
 | `exposePartialArmScenarios` | boolean | false | — | Espone gli scenari di inserimento parziale (categoria `PARTIAL`). Disattivato di default: non sono né esposti né eseguibili, come gli scenari ARM/DISARM, che non vengono mai esposti. Attivalo solo se accetti che chiunque possa azionare l'interruttore (assistenti vocali, scene, automazioni, MQTT) possa inserire parzialmente l'allarme senza che venga chiesto il PIN |
 | `exposePanelStatus` | boolean | false | — | Sensori di contatto in sola lettura per lo stato della centrale: inserita, allarme, manomissione, guasto, rete elettrica, batteria, connessione. Disattivato di default: tutto ciò che è collegato a HomeKit, Matter o MQTT può vedere se l'allarme è inserito. Vedi [Stato della centrale](#stato-della-centrale) |
+| `exposeZoneTypes` | boolean | false | — | Mostra le zone di categoria `IMOV` ed `EMOV` come sensori di movimento, `SMOKE` e `FIRE` come sensori di fumo, `FLOOD` come sensori di allagamento. Ogni altra zona resta un sensore di contatto. Cambiarla sostituisce quegli accessori: stanze e automazioni possono essere da reimpostare |
 | `exposeOutputs` | array | [] | — | Uscite di categoria non riconosciuta da esporre comunque: `[{ outputId, exposeAs }]`, `outputId` l'ID numerico dell'uscita, `exposeAs` solo `"light"` (ciò che significa un valore vuoto). Vedi [Politica di esposizione](#politica-di-esposizione-fail-closed) |
 | `exposeScenarios` | array | [] | — | Scenari di categoria sconosciuta da esporre comunque: `[{ scenarioId }]`. Non espone mai ARM/DISARM; PARTIAL segue solo `exposePartialArmScenarios` |
 | `devicesSummaryDelay` | integer | 2000 | 500..10000 | Millisecondi di attesa prima che il riepilogo dei dispositivi venga stampato nel log |
@@ -743,7 +745,7 @@ Disinserita e inserita in parte sono state osservate su una centrale reale. Il c
 
 | Dispositivo | Tipo HomeKit | Controllo e stato |
 |---|---|---|
-| Zona di sicurezza | Contact Sensor | Aperta/chiusa, bypass, manomissione. Una zona che la centrale non ha ancora riportato mostra "Nessuna risposta" |
+| Zona di sicurezza | Contact Sensor; Motion, Smoke o Leak Sensor con `exposeZoneTypes` | Aperta/chiusa (movimento, fumo, allagamento), bypass, manomissione. Una zona che la centrale non ha ancora riportato mostra "Nessuna risposta" |
 | Luce | Lightbulb | On/off, e luminosità per i dimmer. Impostare la luminosità su una luce non dimmerabile è un errore |
 | Tapparella | Window Covering | Posizione 0-100 %, su/giù/stop; tempo di corsa da `maxSeconds` (HomeKit) |
 | Cancello | Switch (a impulso) | Una pressione esegue l'impulso; premere di nuovo mentre l'impulso attende la centrale viene rifiutato |

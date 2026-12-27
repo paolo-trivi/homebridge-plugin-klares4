@@ -1,15 +1,29 @@
 import type { CharacteristicValue, PlatformAccessory, Service } from 'homebridge';
 import type { Lares4Platform } from '../platform';
-import type { KseniaZone } from '../types';
+import type { KseniaZone, ZoneSensorKind } from '../types';
 import { PLUGIN_VERSION } from '../plugin-version';
 import { sanitizeHapDisplayName } from '../display-name';
 
+interface ZoneService {
+    service: 'ContactSensor' | 'MotionSensor' | 'SmokeSensor' | 'LeakSensor';
+    state: 'ContactSensorState' | 'MotionDetected' | 'SmokeDetected' | 'LeakDetected';
+}
+
+const SERVICES: Readonly<Record<ZoneSensorKind, ZoneService>> = {
+    contact: { service: 'ContactSensor', state: 'ContactSensorState' },
+    motion: { service: 'MotionSensor', state: 'MotionDetected' },
+    smoke: { service: 'SmokeSensor', state: 'SmokeDetected' },
+    leak: { service: 'LeakSensor', state: 'LeakDetected' },
+};
+
 /**
  * Zone Accessory Handler
- * Handles HomeKit ContactSensor service for Ksenia Lares4 security zones
+ * Handles the HomeKit sensor service of a Ksenia Lares4 zone: a ContactSensor,
+ * or the one for its type with `exposeZoneTypes`.
  */
 export class ZoneAccessory {
     private service: Service;
+    private kind: ZoneSensorKind;
     public device: KseniaZone;
     private lastOpen: boolean;
     private lastActive: boolean;
@@ -42,34 +56,48 @@ export class ZoneAccessory {
                 .setCharacteristic(this.platform.Characteristic.FirmwareRevision, PLUGIN_VERSION);
         }
 
-        this.service =
-            this.accessory.getService(this.platform.Service.ContactSensor) ??
-            this.accessory.addService(this.platform.Service.ContactSensor);
-
-        this.service.setCharacteristic(this.platform.Characteristic.Name, sanitizeHapDisplayName(this.device.name, this.device.id));
-
-        this.service
-            .getCharacteristic(this.platform.Characteristic.ContactSensorState)
-            .onGet(this.getContactState.bind(this));
-
-        this.service
-            .getCharacteristic(this.platform.Characteristic.StatusActive)
-            .onGet(this.getStatusActive.bind(this));
-
-        this.service
-            .getCharacteristic(this.platform.Characteristic.StatusFault)
-            .onGet(this.getStatusFault.bind(this));
-
-        this.service
-            .getCharacteristic(this.platform.Characteristic.StatusTampered)
-            .onGet(this.getStatusTampered.bind(this));
-
+        this.kind = this.device.sensorKind ?? 'contact';
+        this.service = this.setupService();
         this.updateCharacteristics();
     }
 
+    private setupService(): Service {
+        const { Service: services, Characteristic: characteristics } = this.platform;
+        // The service of another kind, left by a change of `exposeZoneTypes` or of the zone on the panel.
+        for (const { service: other } of Object.values(SERVICES)) {
+            const stale = other === SERVICES[this.kind].service ? undefined : this.accessory.getService(services[other]);
+            if (stale) this.accessory.removeService(stale);
+        }
+        const type = services[SERVICES[this.kind].service];
+        const service = this.accessory.getService(type) ?? this.accessory.addService(type);
+
+        service.setCharacteristic(this.platform.Characteristic.Name, sanitizeHapDisplayName(this.device.name, this.device.id));
+
+        service
+            .getCharacteristic(characteristics[SERVICES[this.kind].state])
+            .onGet(this.getContactState.bind(this));
+
+        service
+            .getCharacteristic(this.platform.Characteristic.StatusActive)
+            .onGet(this.getStatusActive.bind(this));
+
+        service
+            .getCharacteristic(this.platform.Characteristic.StatusFault)
+            .onGet(this.getStatusFault.bind(this));
+
+        service
+            .getCharacteristic(this.platform.Characteristic.StatusTampered)
+            .onGet(this.getStatusTampered.bind(this));
+        return service;
+    }
+
+    private stateValue(open: boolean): CharacteristicValue {
+        return this.kind === 'motion' ? open : open ? 1 : 0;
+    }
+
     public async getContactState(): Promise<CharacteristicValue> {
-        // 0 = contact detected (closed), 1 = contact not detected (open)
-        return this.device.status.open ? 1 : 0;
+        // 0 = contact detected (closed), 1 = contact not detected (open); for the other kinds, detected or not
+        return this.stateValue(this.device.status.open);
     }
 
     public async getStatusActive(): Promise<CharacteristicValue> {
@@ -91,8 +119,8 @@ export class ZoneAccessory {
 
     private updateCharacteristics(): void {
         this.service.updateCharacteristic(
-            this.platform.Characteristic.ContactSensorState,
-            this.device.status.open ? 1 : 0,
+            this.platform.Characteristic[SERVICES[this.kind].state],
+            this.stateValue(this.device.status.open),
         );
 
         this.service.updateCharacteristic(
@@ -113,14 +141,19 @@ export class ZoneAccessory {
 
     public updateStatus(newDevice: KseniaZone): void {
         this.device = newDevice;
+        const kind = newDevice.sensorKind ?? 'contact';
+        if (kind !== this.kind) {
+            this.kind = kind;
+            this.service = this.setupService();
+        }
         const newOpen = newDevice.status.open;
         const newActive = this.isZoneActive(newDevice);
         const newFault = newDevice.status.fault;
         const newBypassed = newDevice.status.bypassed;
 
         this.service.updateCharacteristic(
-            this.platform.Characteristic.ContactSensorState,
-            newOpen ? 1 : 0,
+            this.platform.Characteristic[SERVICES[this.kind].state],
+            this.stateValue(newOpen),
         );
 
         if (this.lastOpen !== newOpen) {

@@ -14,8 +14,9 @@ import {
     determineOutputType as determineProjectedOutputType,
     type ProjectedOutputType,
 } from '../websocket/output-classifier';
+import { zoneSensorKind } from '../zone-sensor-kind';
 
-export function parseZoneData(zoneData: KseniaZoneData): KseniaZone {
+export function parseZoneData(zoneData: KseniaZoneData, exposeZoneTypes = false): KseniaZone {
     const label = normalizeDeviceName(zoneData.DES);
     const category = typeof zoneData.CAT === 'string' ? zoneData.CAT.trim().toUpperCase() : '';
     return {
@@ -30,6 +31,8 @@ export function parseZoneData(zoneData: KseniaZoneData): KseniaZone {
             open: zoneData.STATUS === '2',
         },
         ...(category ? { category } : {}),
+        // Always present: a cached device must not keep the kind it had before the option changed.
+        sensorKind: zoneSensorKind(category, exposeZoneTypes),
     };
 }
 

@@ -72,6 +72,8 @@ const REAL_DEVICE_TYPES = {
     LightSensor: ['LightSensor', 262, ['illuminanceMeasurement']],
     MotionSensor: ['OccupancySensor', 263, ['occupancySensing']],
     ContactSensor: ['ContactSensor', 21, ['booleanState']],
+    LeakSensor: ['WaterLeakDetector', 67, ['booleanState']],
+    SmokeSensor: ['SmokeCoAlarm', 118, ['smokeCoAlarm']],
     OnOffSwitch: ['OnOffLightSwitch', 259, ['onOff']],
     OnOffOutlet: ['OnOffPlugInUnit', 266, ['onOff', 'levelControl']],
 };
