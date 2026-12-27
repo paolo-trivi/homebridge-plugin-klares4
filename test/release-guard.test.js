@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {
-    classifyVersion, compareVersions, latestRc, changedDependencyFields, provenanceSource,
+    classifyVersion, compareVersions, latestRc, changedDependencyFields, lockfileDependencies, provenanceSource,
     planRelease, makeGit, npmRegistry, main, REPOSITORY_URL, WORKFLOW_PATH,
 } = require('../scripts/release-guard.js');
 
@@ -248,11 +248,31 @@ function scratchRepo(t) {
     run('config', 'tag.gpgsign', 'false');
     const write = (version, lock) => {
         fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: NAME, version, dependencies: { ws: '^8.14.2' } }));
-        fs.writeFileSync(path.join(dir, 'package-lock.json'), JSON.stringify({ lock }));
+        // Shaped like npm's lockfile v3: the package's own version is written twice.
+        fs.writeFileSync(path.join(dir, 'package-lock.json'), JSON.stringify({
+            name: NAME, version, lockfileVersion: 3, requires: true,
+            packages: { '': { name: NAME, version, dependencies: { ws: '^8.14.2' } }, 'node_modules/ws': { version: `8.${lock}.0` } },
+        }));
     };
     const commit = (message) => (run('add', '-A'), run('commit', '-q', '-m', message), run('rev-parse', 'HEAD'));
     return { dir, run, write, commit };
 }
+
+test('lockfileDependencies leaves out only the package\'s own version', () => {
+    const lock = (version, ws = '8.18.0') => ({
+        name: NAME, version, lockfileVersion: 3,
+        packages: { '': { name: NAME, version, dependencies: { ws: '^8.14.2' } }, 'node_modules/ws': { version: ws } },
+    });
+    assert.deepEqual(lockfileDependencies(lock('2.3.0-rc.3')), lockfileDependencies(lock('2.3.0')));
+    assert.notDeepEqual(lockfileDependencies(lock('2.3.0-rc.3')), lockfileDependencies(lock('2.3.0', '8.18.1')));
+    const renamed = lock('2.3.0');
+    renamed.packages[''].name = 'other';
+    assert.notDeepEqual(lockfileDependencies(lock('2.3.0')), lockfileDependencies(renamed));
+    assert.equal(lockfileDependencies(null), null);
+    const input = lock('2.3.0');
+    lockfileDependencies(input);
+    assert.equal(input.packages[''].version, '2.3.0', 'the input is not modified');
+});
 
 test('makeGit answers tag, ancestry and lockfile questions on a real repository', (t) => {
     const repo = scratchRepo(t);
@@ -265,7 +285,7 @@ test('makeGit answers tag, ancestry and lockfile questions on a real repository'
     assert.equal(g.commitOf('v2.3.0-rc.2'), rc, 'an annotated tag resolves to its commit');
     assert.equal(g.commitOf('v9.9.9'), null);
     assert.equal(g.isAncestor(rc), true);
-    assert.equal(g.lockfileChangedSince(rc), false);
+    assert.equal(g.lockfileChangedSince(rc), false, 'the version bump to the stable is not a lockfile change');
     assert.equal(g.packageJsonAt(rc).version, '2.3.0-rc.2');
 
     repo.write('2.3.0', 2);

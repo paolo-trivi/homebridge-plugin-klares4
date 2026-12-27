@@ -16,8 +16,9 @@
 //     the tag `vX.Y.Z-rc.N`. The rc is identified by the commit in that
 //     provenance, not by the git tag alone (a tag can be moved): the tag must
 //     still point at that commit, the stable must descend from it, and neither
-//     the lockfile nor the dependency fields of package.json may differ from
-//     it, so a dependency or compiler change after the last rc forces a new rc.
+//     the lockfile (apart from the package's own version) nor the dependency
+//     fields of package.json may differ from it, so a dependency or compiler
+//     change after the last rc forces a new rc.
 //
 // The decision logic is exported for tests; the CLI wires it to the registry
 // and to git. It writes name, version and tag to $GITHUB_OUTPUT when set.
@@ -211,6 +212,21 @@ async function planRelease({ pkg, ref, registry, git }) {
     return { name, version, tag: 'latest', rc };
 }
 
+// The lockfile repeats the package's own version (top level and packages[""]).
+// Moving it from X.Y.Z-rc.N to X.Y.Z is the stable release itself, not a
+// dependency change, so it is left out of the comparison; everything else counts.
+function lockfileDependencies(lock) {
+    if (!lock || typeof lock !== 'object') return lock ?? null;
+    const copy = { ...lock };
+    delete copy.version;
+    if (copy.packages && typeof copy.packages === 'object' && copy.packages[''] && typeof copy.packages[''] === 'object') {
+        const root = { ...copy.packages[''] };
+        delete root.version;
+        copy.packages = { ...copy.packages, '': root };
+    }
+    return canonical(copy);
+}
+
 function makeGit(cwd) {
     const git = (args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     // Exit status 1 is the answer "no"; anything else is a failure.
@@ -232,7 +248,12 @@ function makeGit(cwd) {
             }
         },
         isAncestor: (commit) => yes(['merge-base', '--is-ancestor', commit, 'HEAD']),
-        lockfileChangedSince: (commit) => !yes(['diff', '--quiet', commit, 'HEAD', '--', 'package-lock.json']),
+        lockfileChangedSince(commit) {
+            const lockAt = (rev) => (git(['ls-tree', '--name-only', rev, '--', 'package-lock.json']).trim()
+                ? JSON.parse(git(['show', `${rev}:package-lock.json`]))
+                : null);
+            return JSON.stringify(lockfileDependencies(lockAt(commit))) !== JSON.stringify(lockfileDependencies(lockAt('HEAD')));
+        },
         packageJsonAt: (commit) => JSON.parse(git(['show', `${commit}:package.json`])),
     };
 }
@@ -284,6 +305,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-    classifyVersion, compareVersions, latestRc, changedDependencyFields, provenanceSource,
+    classifyVersion, compareVersions, latestRc, changedDependencyFields, lockfileDependencies, provenanceSource,
     planRelease, makeGit, npmRegistry, main, PACKAGE_NAME, REPOSITORY_URL, WORKFLOW_PATH,
 };
