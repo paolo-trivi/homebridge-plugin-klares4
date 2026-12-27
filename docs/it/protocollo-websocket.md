@@ -111,7 +111,9 @@ Mappa strutturale, se il firmware la espone: ID del programma del termostato, se
 
 ### Campi delle zone
 
-`BYP` diverso da `NO` significa esclusa; `T` diverso da `N` significa manomissione (`StatusTampered` di HomeKit); `STA` è aperta/chiusa; un campo assente da un aggiornamento lascia invariato quel campo della zona. Un valore che il plugin non ha mai visto prima viene registrato nel log una sola volta.
+`BYP` diverso da `NO` significa esclusa; `STA` è lo stato attuale: `R` chiusa, `A` aperta, `T` manomessa (`StatusTampered` di HomeKit), `FM` o `E` in guasto (`StatusFault`); una zona manomessa o in guasto conserva l'ultimo stato aperta/chiusa. `A`, `T` e `FM` sono le memorie di un allarme, una manomissione e un guasto passati (`N`/`F` nessuna, `M`/`T` memoria, `C` ciclo), conservate finché non vengono azzerate sulla centrale. Su una centrale reale sono stati visti solo `R`, `A` e i codici di esclusione; gli altri valori vengono dal codice dell'interfaccia web della centrale e dell'app ufficiale. Un campo assente da un aggiornamento lascia invariato quel campo della zona. Un valore che il plugin non conosce viene registrato nel log una sola volta.
+
+La centrale invia le zone cambiate circa una volta al secondo, con lo stato che hanno in quel momento. Una pressione di un pulsante a muro più breve arriva come `R` su una zona già a riposo. Sulle zone di comando (`CAT` `CMD`) il plugin legge una voce così, quando nessun altro campo è cambiato, come una pressione: la zona si apre per 1,2 secondi. Due pressioni entro quel tempo appaiono come una sola.
 
 ### Stato della centrale (`STATUS_SYSTEM`)
 

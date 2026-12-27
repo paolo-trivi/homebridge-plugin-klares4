@@ -44,10 +44,10 @@ Ogni payload contiene `id`, `name`, `type` e un `timestamp` ISO, più:
 | cover | `position` (0-100), `state` (`opening`, `closing`, `stopped`) |
 | thermostat | `currentTemperature`, `targetTemperature`, `mode` (`off`, `heat`, `cool`, `auto`), `humidity` quando nota |
 | sensor | `sensorType`, `value`, `unit`; i sensori di stato della centrale anche `codes` |
-| zone | `open`, `armed`, `fault`, `bypassed`, `tampered` |
+| zone | `open`, `armed`, `fault`, `bypassed`, `tampered`; `alarmMemory`, `tamperMemory`, `faultMemory` una volta ricevute |
 | scenario | `active` |
 
-Un cancello pubblica la forma generica `{"active": false}`, che non è uno stato reale. `tampered` (aggiunto nella 2.3.0, dopo `bypassed`; ogni campo precedente conserva nome, valore e ordine) è il flag di manomissione della zona; come gli altri flag della zona vale `false` finché la centrale non lo riporta.
+Un cancello pubblica la forma generica `{"active": false}`, che non è uno stato reale. `tampered` (aggiunto nella 2.3.0, dopo `bypassed`; ogni campo precedente conserva nome, valore e ordine) vale `true` mentre la zona è manomessa; come gli altri flag della zona vale `false` finché la centrale non lo riporta. Le tre memorie restano `true` dopo un evento passato finché non viene azzerato sulla centrale. `armed` resta per compatibilità e vale sempre `false`: la centrale non ha questo stato per una zona.
 
 Con `exposePanelStatus`, i sensori di stato `sensor_system_*` hanno `sensorType` `contact`, `value` `1` quando la condizione è presente e `0` quando non lo è, e `codes`, l'elenco dei codici grezzi della centrale (`["PS_MISS"]`; per `sensor_system_armed` sempre un codice, `["D"]` quando è disinserita). Gli altri sensori non hanno `codes`.
 

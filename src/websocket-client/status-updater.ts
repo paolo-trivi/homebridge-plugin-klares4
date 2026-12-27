@@ -5,6 +5,7 @@ import type {
     KseniaZoneStatusRaw,
     KseniaCover,
     KseniaLight,
+    KseniaZone,
     SensorStatus,
     ThermostatStatus,
     ZoneStatus,
@@ -23,6 +24,7 @@ import {
     parseOnOff,
 } from '../websocket/device-state-projector';
 import { setBounded } from './bounded-map';
+import { ZonePressDetector } from './zone-press-detector';
 import { ZoneFieldReader } from './zone-status-reader';
 import { forEachIsolated } from '../isolation';
 import type { WebSocketClientState } from './types';
@@ -37,6 +39,7 @@ interface StatusUpdaterDeps {
 
 export class StatusUpdater {
     private readonly zoneFields: ZoneFieldReader;
+    private readonly zonePresses = new ZonePressDetector();
 
     constructor(private readonly deps: StatusUpdaterDeps) {
         this.zoneFields = new ZoneFieldReader(deps.log);
@@ -197,18 +200,39 @@ export class StatusUpdater {
         });
     }
 
-    public updateZoneStatuses(zones: KseniaZoneStatusRaw[]): void {
+    /** `live`: changes the panel sent on its own, the only ones that can carry a button press. */
+    public updateZoneStatuses(zones: KseniaZoneStatusRaw[], live = false): void {
         forEachIsolated(this.deps.log, 'STATUS_ZONES entry', zones, (zone: KseniaZoneStatusRaw): void => {
             const zoneDevice = this.deps.state.devices.get(`zone_${zone.ID}`);
             if (zoneDevice && zoneDevice.type === 'zone') {
-                if (this.zoneFields.apply(zoneDevice.status as ZoneStatus, zone)) {
-                    this.deps.emitDeviceStatusUpdate(zoneDevice);
-                }
+                this.applyZoneStatus(zoneDevice, zone, live);
                 this.deps.state.pendingZoneStatuses.delete(zone.ID);
             } else {
                 setBounded(this.deps.state.pendingZoneStatuses, zone.ID, zone);
             }
         });
+    }
+
+    private applyZoneStatus(zoneDevice: KseniaZone, zone: KseniaZoneStatusRaw, live: boolean): void {
+        const status: ZoneStatus = zoneDevice.status;
+        const before = { ...status };
+        const read = this.zoneFields.apply(status, zone);
+        if (this.zonePresses.isMissedPress(zoneDevice, zone, before.open, live)) {
+            this.deps.log.debug(`${zoneDevice.name}: short press`);
+            status.open = true;
+            this.zonePresses.hold(zoneDevice.id, () => {
+                const current = this.deps.state.devices.get(zoneDevice.id);
+                if (current?.type !== 'zone') return;
+                current.status.open = false;
+                this.deps.emitDeviceStatusUpdate(current);
+            });
+        } else {
+            this.zonePresses.cancelHold(zoneDevice.id);
+        }
+        // Matter has no tamper or fault on a contact sensor: the log is the only place that names the zone there.
+        if (status.tampered && !before.tampered) this.deps.log.warn(`Zone ${zoneDevice.name}: tamper reported by the panel`);
+        if (status.fault && !before.fault) this.deps.log.warn(`Zone ${zoneDevice.name}: fault reported by the panel`);
+        if (read) this.deps.emitDeviceStatusUpdate(zoneDevice);
     }
 
     private applyLightStatus(lightDevice: KseniaLight, output: KseniaOutputStatusRaw): void {

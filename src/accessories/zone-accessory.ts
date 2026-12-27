@@ -82,7 +82,7 @@ export class ZoneAccessory {
     }
 
     /**
-     * 0 = not tampered, 1 = tampered, from the zone's `T` field. A bypass is
+     * 0 = not tampered, 1 = tampered, from the zone's current state. A bypass is
      * not a tamper: it is expressed by StatusActive=false.
      */
     public async getStatusTampered(): Promise<CharacteristicValue> {

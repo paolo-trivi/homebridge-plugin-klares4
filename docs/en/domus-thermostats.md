@@ -45,7 +45,7 @@ The plugin sends only what the command changes, in the same form as the official
 | Mode Off | `{ ID, ACT_MODE: "OFF" }` |
 | Mode Heat | `{ ID, ACT_MODE: "MAN" }`; with `ACT_SEA: "WIN"` only when the panel is in summer |
 | Mode Cool | `{ ID, ACT_MODE: "MAN" }`; with `ACT_SEA: "SUM"` only when the panel is in winter |
-| Mode Auto | `{ ID, ACT_MODE: "AUTO" }` |
+| Mode Auto | `{ ID, ACT_MODE: "WEEKLY" }` |
 | Setpoint | `{ ID, WIN` or `SUM: <whole season block, re-read right before, with only TM changed> }` |
 | Mode and setpoint together | One write with both parts, in the right order |
 
@@ -66,7 +66,7 @@ The plugin sends only what the command changes, in the same form as the official
 - current activity (HomeKit "Current Heating/Cooling State": in Auto it follows the season),
 - the active season.
 
-An unknown realtime mode (anything but OFF, MAN, AUTO) is shown as heating or cooling according to the active setpoint, with one warning asking you to report the value.
+Auto is any program of the panel: the realtime mode is then the weekday (`MON` to `SUN`) or a special day (`SD1`, `SD2`). `MAN_TMR`, manual for a set time, is shown as heating or cooling. Selecting Auto starts the weekly program (`WEEKLY`, the value the official app writes; not tried on a real panel yet). An unknown realtime mode is shown as heating or cooling according to the active setpoint, with one warning asking you to report the value.
 
 The **current temperature** comes from the DOMUS sensor of the room. The panel's internal board temperature is used only for thermostats that have no temperature source at all, only once the initial realtime state has arrived, and only when it changes. `domusThermostat.sensorFreshnessMs` is how long a realtime thermostat reading takes precedence over the DOMUS sensor reading.
 

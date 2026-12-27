@@ -17,6 +17,7 @@ import {
 
 export function parseZoneData(zoneData: KseniaZoneData): KseniaZone {
     const label = normalizeDeviceName(zoneData.DES);
+    const category = typeof zoneData.CAT === 'string' ? zoneData.CAT.trim().toUpperCase() : '';
     return {
         id: `zone_${zoneData.ID}`,
         type: 'zone',
@@ -28,6 +29,7 @@ export function parseZoneData(zoneData: KseniaZoneData): KseniaZone {
             fault: false,
             open: zoneData.STATUS === '2',
         },
+        ...(category ? { category } : {}),
     };
 }
 

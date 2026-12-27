@@ -1,7 +1,7 @@
 import { stripDevicePrefix } from '../device-id';
 import { updateThermostatStatus } from '../thermostat-state';
 import type { KseniaDevice, KseniaThermostat } from '../types';
-import type { ThermostatMode } from '../thermostat-mode';
+import { parsePanelThermostatMode, type ThermostatMode } from '../thermostat-mode';
 import { parseFloatInRange } from '../websocket/device-state-projector';
 import type { WebSocketClientState } from './types';
 
@@ -120,17 +120,7 @@ function buildThermostatPatchFromConfig(cfg: Record<string, unknown>): Partial<{
 }
 
 export function parseThermostatMode(cfg: Record<string, unknown>): ThermostatMode | undefined {
-    const actMode = asUpperString(cfg.ACT_MODE);
-    if (actMode === 'OFF') {
-        return 'off';
-    }
-    if (actMode === 'AUTO') {
-        return 'auto';
-    }
-    if (actMode === 'MAN') {
-        return asUpperString(cfg.ACT_SEA) === 'SUM' ? 'cool' : 'heat';
-    }
-    return undefined;
+    return parsePanelThermostatMode(asUpperString(cfg.ACT_MODE), asUpperString(cfg.ACT_SEA));
 }
 
 function parseThermostatTarget(

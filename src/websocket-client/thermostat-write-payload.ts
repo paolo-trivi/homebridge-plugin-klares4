@@ -58,7 +58,8 @@ export function buildThermostatModeCfgPayload(mode: ThermostatMode): Record<stri
             return { ACT_MODE: 'MAN', ACT_SEA: 'WIN' };
         case 'auto':
         default:
-            return { ACT_MODE: 'AUTO' };
+            // The weekly program; the official app writes this value, never AUTO.
+            return { ACT_MODE: 'WEEKLY' };
     }
 }
 

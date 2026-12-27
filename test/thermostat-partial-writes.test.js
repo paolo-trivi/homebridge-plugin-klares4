@@ -129,7 +129,7 @@ test('TH-02: mode payloads are the official app shapes; ACT_SEA only to change s
     for (const mode of ['off', 'auto', 'heat', 'cool', 'cool', 'heat']) await sim.service.setThermostatMode('thermostat_18', mode);
     assert.deepEqual(sim.panel.writes, [
         { ID: '1', ACT_MODE: 'OFF' },
-        { ID: '1', ACT_MODE: 'AUTO' },
+        { ID: '1', ACT_MODE: 'WEEKLY' },
         { ID: '1', ACT_MODE: 'MAN' },
         { ID: '1', ACT_MODE: 'MAN', ACT_SEA: 'SUM' },
         { ID: '1', ACT_MODE: 'MAN' },

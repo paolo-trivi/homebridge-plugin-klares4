@@ -41,6 +41,8 @@ export interface KseniaSensor extends KseniaDeviceBase {
 export interface KseniaZone extends KseniaDeviceBase {
     type: 'zone';
     status: ZoneStatus;
+    /** Panel category (`CAT`), upper case: `PMC`, `IMOV`, `CMD`...; absent when the panel gives none. */
+    category?: string;
 }
 
 export interface KseniaScenario extends KseniaDeviceBase {

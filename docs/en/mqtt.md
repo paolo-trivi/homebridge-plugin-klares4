@@ -44,10 +44,10 @@ Every payload carries `id`, `name`, `type` and an ISO `timestamp`, plus:
 | cover | `position` (0-100), `state` (`opening`, `closing`, `stopped`) |
 | thermostat | `currentTemperature`, `targetTemperature`, `mode` (`off`, `heat`, `cool`, `auto`), `humidity` when known |
 | sensor | `sensorType`, `value`, `unit`; panel status sensors also `codes` |
-| zone | `open`, `armed`, `fault`, `bypassed`, `tampered` |
+| zone | `open`, `armed`, `fault`, `bypassed`, `tampered`; `alarmMemory`, `tamperMemory`, `faultMemory` once reported |
 | scenario | `active` |
 
-A gate publishes the generic shape `{"active": false}`, which is not a real state. `tampered` (added in 2.3.0, after `bypassed`; every earlier field keeps its name, value and order) is the tamper flag of the zone; like the other zone flags it is `false` until the panel reports it.
+A gate publishes the generic shape `{"active": false}`, which is not a real state. `tampered` (added in 2.3.0, after `bypassed`; every earlier field keeps its name, value and order) is `true` while the zone is tampered; like the other zone flags it is `false` until the panel reports it. The three memories stay `true` after a past event until it is cleared on the panel. `armed` is kept for compatibility and is always `false`: the panel has no such state for a zone.
 
 With `exposePanelStatus`, the `sensor_system_*` status sensors have `sensorType` `contact`, `value` `1` when the condition is on and `0` when it is not, and `codes`, a list of the raw panel codes (`["PS_MISS"]`; for `sensor_system_armed` always one code, `["D"]` when disarmed). Other sensors have no `codes`.
 
