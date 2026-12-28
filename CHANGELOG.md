@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Release 2.3.0 closes the findings of a full review of 2.2.0: security and privacy, fail-closed exposure, command and connection reliability, thermostats, Matter lifecycle, MQTT, configuration validation, documentation and release pipeline. **Read "Upgrading from 2.2.x" first: some devices disappear until you opt them back in, and thermostats become new accessories in your Matter controllers.**
+## [2.3.0] - 2026-12-27
+
+Stable release of `2.3.0-rc.3`, with the same code and dependencies. `2.3.0-rc.2` and `2.3.0-rc.3` were published on npm under the `rc` tag; `2.3.0-rc.1` was tagged but never published. The release-candidate line has run on a real Lares4 panel since 15 November (Homebridge 2.5 and 2.6, Node 26, Matter-only child bridge with 101 endpoints), and `2.3.0-rc.3` since its release, with no errors or reconnections. Tried there: cover stop, short button presses, partial arming with the panel-status sensors, a thermostat weekly program; full arming and the `ACT_SEA` season change were not.
+
+2.3.0 closes the findings of a full review of 2.2.0: security and privacy, fail-closed exposure, command and connection reliability, thermostats, Matter lifecycle, MQTT, configuration validation, documentation and release pipeline. **Read "Upgrading from 2.2.x" first: some devices disappear until you opt them back in, and thermostats become new accessories in your Matter controllers.**
 
 ### Upgrading from 2.2.x: read first
 
@@ -1126,7 +1130,8 @@ For issues, feature requests, or questions:
 - GitHub Issues: https://github.com/paolo-trivi/homebridge-plugin-klares4/issues
 - Documentation: Check README.md for detailed setup instructions
 
-[Unreleased]: https://github.com/paolo-trivi/homebridge-plugin-klares4/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/paolo-trivi/homebridge-plugin-klares4/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/paolo-trivi/homebridge-plugin-klares4/releases/tag/v2.3.0
 [2.2.0]: https://github.com/paolo-trivi/homebridge-plugin-klares4/releases/tag/v2.2.0
 [2.2.0-rc.4]: https://github.com/paolo-trivi/homebridge-plugin-klares4/releases/tag/v2.2.0-rc.4
 [2.2.0-rc.3]: https://github.com/paolo-trivi/homebridge-plugin-klares4/releases/tag/v2.2.0-rc.3
