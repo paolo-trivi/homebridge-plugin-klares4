@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Release candidates of 2.4.0. With `exposePanelDetails` off, the default, nothing changes.
+
+### Added
+
+- Four more read-only contact sensors with `exposePanelDetails` (open means the condition is on). If you already use the option they appear at the first start:
+  - `sensor_system_delay`: an entry or exit time is running;
+  - `sensor_system_bypass`: at least one zone is bypassed, by hand or at arming; on MQTT `codes` lists the zone IDs;
+  - `sensor_system_network`: the panel reaches the Internet through the mobile line, or its network cable has no link;
+  - `sensor_system_update`: the panel offers a firmware newer than the installed one.
+
+### Changed
+
+- With `exposePanelDetails` the realtime registration also asks for `STATUS_UPDATE`. A panel that refuses it keeps the other details: the plugin registers again without it, in the same session.
+
 ## [2.3.0] - 2026-12-27
 
 Stable release of `2.3.0-rc.3`, with the same code and dependencies. `2.3.0-rc.2` and `2.3.0-rc.3` were published on npm under the `rc` tag; `2.3.0-rc.1` was tagged but never published. The release-candidate line has run on a real Lares4 panel since 15 November (Homebridge 2.5 and 2.6, Node 26, Matter-only child bridge with 101 endpoints), and `2.3.0-rc.3` since its release, with no errors or reconnections. Tried there: cover stop, short button presses, partial arming with the panel-status sensors, a thermostat weekly program; full arming and the `ACT_SEA` season change were not.
@@ -1088,6 +1102,7 @@ Highlights vs `2.0.1`:
 
 ## Version History Summary
 
+- **2.4.x** (release candidate): entry and exit delay, bypassed zones, network and firmware update of the panel.
 - **2.3.x**: fail-closed exposure, no telemetry, reliable commands and connection, native Matter thermostats, MQTT availability and `mqtt.commands`, validated configuration, bilingual documentation.
 - **2.2.x**: security and compliance hardening (PIN masking, login guard, partial-arm scenarios hidden), Matter stability on Homebridge 2.4, Node 22.12 or later.
 - **2.1.x**: Matter name determinism, topology stability, thermostat routing, selective Matter exposure.

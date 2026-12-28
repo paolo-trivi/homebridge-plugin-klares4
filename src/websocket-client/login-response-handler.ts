@@ -59,9 +59,15 @@ export class LoginResponseHandler {
             return;
         }
         this.deps.state.idLogin = idLogin;
+        this.deps.state.panelFirmware = readFirmware(message.PAYLOAD.VER_LITE);
         this.deps.log.info(`Login completed, ID_LOGIN: ${idLogin}`);
         this.deps.onLoginAccepted();
     }
+}
+
+function readFirmware(versions: unknown): string | undefined {
+    const firmware = typeof versions === 'object' && versions !== null ? (versions as { FW?: unknown }).FW : undefined;
+    return typeof firmware === 'string' ? firmware : undefined;
 }
 
 function readIdLogin(value: unknown): string | undefined {

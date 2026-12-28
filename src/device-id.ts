@@ -39,6 +39,10 @@ export const PANEL_DETAIL_SENSOR_IDS = [
     'sensor_system_fault_memory',
     'sensor_system_sim',
     'sensor_system_cloud',
+    'sensor_system_network',
+    'sensor_system_delay',
+    'sensor_system_bypass',
+    'sensor_system_update',
     'sensor_system_supply_voltage',
     'sensor_system_battery_voltage',
 ] as const;
@@ -74,7 +78,7 @@ export function isSystemSensorId(deviceId: string): boolean {
 export const ROOM_MAPPING_DEVICE_ID_PATTERN =
     '^(light_|cover_|gate_|zone_|thermostat_|scenario_)[0-9]+$|^sensor_(temp|hum|light)_[0-9]+$'
     + '|^sensor_system_(temp_(in|out)|armed|alarm|tamper|fault|mains|battery|connection'
-    + '|armed_(total|partial)|(alarm|tamper|fault)_memory|sim|cloud|(supply|battery)_voltage|partition_[0-9]+_(armed|alarm))$';
+    + '|armed_(total|partial)|(alarm|tamper|fault)_memory|sim|cloud|network|delay|bypass|update|(supply|battery)_voltage|partition_[0-9]+_(armed|alarm))$';
 
 export function parseDeviceId(deviceId: string): { prefix: DeviceIdPrefix | null; rawId: string } {
     for (const prefix of DEVICE_ID_PREFIXES_BY_LENGTH) {

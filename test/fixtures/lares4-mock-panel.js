@@ -63,7 +63,7 @@ function startMockPanel({ data = {}, failReads = [], onMessage } = {}) {
             const ok = (extra) => ({ RESULT: 'OK', RESULT_DETAIL: 'READ_OK', ...extra });
             if (message.CMD === 'LOGIN') {
                 panel.logins += 1;
-                socket.send(frame('LOGIN_RES', message.ID, 'USER', { RESULT: 'OK', RESULT_DETAIL: 'LOGIN_OK', ID_LOGIN: String(panel.logins) }));
+                socket.send(frame('LOGIN_RES', message.ID, 'USER', { RESULT: 'OK', RESULT_DETAIL: 'LOGIN_OK', ID_LOGIN: String(panel.logins), VER_LITE: { FW: '2.8.25' } }));
                 return;
             }
             if (message.CMD === 'READ') {
@@ -89,7 +89,7 @@ function startMockPanel({ data = {}, failReads = [], onMessage } = {}) {
                     socket.send(frame('REALTIME_RES', message.ID, 'REGISTER_ACK', { RESULT: 'FAIL', RESULT_DETAIL: 'WRONG_TYPE' }));
                     return;
                 }
-                const details = ['STATUS_PANEL', 'STATUS_CONNECTION', 'STATUS_PARTITIONS']
+                const details = ['STATUS_PANEL', 'STATUS_CONNECTION', 'STATUS_PARTITIONS', 'STATUS_UPDATE']
                     .filter((name) => d[name] && message.PAYLOAD.TYPES.includes(name));
                 socket.send(frame('REALTIME_RES', message.ID, 'REGISTER_ACK', {
                     RESULT: 'OK', RESULT_DETAIL: 'REALTIME_START_OK',
