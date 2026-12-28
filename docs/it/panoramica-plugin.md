@@ -50,7 +50,7 @@ Un dispositivo nascosto o escluso viene rimosso da HomeKit alla prima sincronizz
 - `ZONES`: zone (discovery).
 - `STATUS_OUTPUTS`, `STATUS_ZONES`, `STATUS_BUS_HA_SENSORS`: stato runtime.
 - `STATUS_SYSTEM`: le temperature proprie della centrale e, con `exposePanelStatus`, il suo stato.
-- `PARTITIONS`, `STATUS_PARTITIONS`, `STATUS_CONNECTION`, `STATUS_PANEL`, `STATUS_FAULTS`, `STATUS_TAMPERS`: solo con `exposePanelDetails`.
+- `PARTITIONS`, `STATUS_PARTITIONS`, `STATUS_CONNECTION`, `STATUS_PANEL`, `STATUS_UPDATE`, `STATUS_FAULTS`, `STATUS_TAMPERS`: solo con `exposePanelDetails`.
 - `CFG_THERMOSTATS`: configurazione persistente dei termostati, riletta prima di una scrittura del setpoint.
 - `STATUS_TEMPERATURES`: stato realtime dei termostati, indicizzato per ID del sensore DOMUS.
 - `PRG_THERMOSTATS` (quando il firmware lo prevede): mappatura strutturale tra output, ID del termostato, sensore DOMUS e ruolo di riscaldamento/raffrescamento.

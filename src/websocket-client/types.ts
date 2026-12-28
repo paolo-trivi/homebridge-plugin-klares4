@@ -36,6 +36,7 @@ export interface RealtimeStatusData {
     STATUS_PANEL?: unknown;
     STATUS_CONNECTION?: unknown;
     STATUS_PARTITIONS?: unknown;
+    STATUS_UPDATE?: unknown;
 }
 
 export interface SystemTemperatureData {
@@ -97,6 +98,8 @@ export interface WebSocketClientState {
     ws?: import('ws');
     isConnected: boolean;
     idLogin?: string;
+    /** Installed firmware, from `VER_LITE.FW` of the latest LOGIN_RES. */
+    panelFirmware?: string;
     heartbeatTimer?: ReturnType<typeof setInterval>;
     reconnectTimer?: ReturnType<typeof setTimeout>;
     heartbeatPending: boolean;

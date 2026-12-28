@@ -32,6 +32,7 @@ const DATA = {
     PARTITIONS: [{ ID: '1', DES: 'Ground floor', TIN: '30', TOUT: '30' }],
     STATUS_PARTITIONS: [{ ID: '1', ARM: 'D', T: '0', AST: 'OK', TST: 'OK' }, { ID: '2', ARM: 'D', T: '0', AST: 'OK', TST: 'OK' }],
     STATUS_CONNECTION: [{ ID: '1', INET: 'ETH', ETH: { LINK: 'OK' }, CLOUD: { STATE: 'OPERATIVE' } }],
+    STATUS_UPDATE: [{ ID: '1', STATUS: 'IDLE', AVAILABLE_VERS: { PANEL: '2.10.5' } }],
     STATUS_PANEL: [{ ID: '1', M: '14.0', B: '13.5', I: { P: '0.10' }, INFO: [] }],
     STATUS_FAULTS: [{ PS_MISS: [], LOST_BUS: [{ TYPE: 'BUS_IOS', DES: 'Garage module', STA: 'F' }, { TYPE: 'BUS_IOS', DES: 'Old module', STA: 'M' }] }],
 };
@@ -41,14 +42,15 @@ function harness() {
     const updates = [];
     const reads = [];
     const log = recordingLog();
+    const state = { devices, panelFirmware: '2.8.25' };
     const updater = new PanelDetailsUpdater({
-        state: { devices }, log,
+        state, log,
         emitDeviceDiscovered: () => undefined,
         emitDeviceStatusUpdate: (device) => updates.push(device.id),
         requestRead: (type) => reads.push(type),
     });
     const value = (name) => devices.get(`sensor_system_${name}`)?.status.value;
-    return { updater, devices, updates, reads, log, value };
+    return { updater, state, devices, updates, reads, log, value };
 }
 
 test('full and partial arming are told apart; an unknown code changes nothing', () => {
@@ -81,7 +83,7 @@ test('partitions: name from the panel, every arming state, alarm but not its mem
     assert.equal(h.devices.get('sensor_system_partition_1_armed').name, 'Ground floor Inserita');
     h.updater.update({ STATUS_PARTITIONS: [{ ID: '2', ARM: 'D' }, { ID: '../x', ARM: 'D' }, null] });
     assert.equal(h.devices.get('sensor_system_partition_2_armed').name, 'Partizione 2 Inserita');
-    assert.equal(h.devices.size, 3);
+    assert.deepEqual([...h.devices.keys()].filter((id) => id.includes('partition')).length, 3);
 });
 
 test('cloud: anything but OPERATIVE is a problem, NA or nothing is not a state', () => {
@@ -91,6 +93,67 @@ test('cloud: anything but OPERATIVE is a problem, NA or nothing is not a state',
     assert.equal(cloud({ STATE: 'OPERATIVE' }), 0);
     assert.equal(cloud({ STATE: 'ERROR' }), 1);
     assert.equal(cloud(undefined), 1);
+});
+
+test('delay: on while the system or any partition runs an entry or exit time', () => {
+    const h = harness();
+    const feed = (S, one, two) => {
+        h.updater.update({
+            ...(S ? { STATUS_SYSTEM: [{ ID: '1', ARM: { S } }] } : {}),
+            STATUS_PARTITIONS: [...(one ? [{ ID: '1', ARM: one }] : []), ...(two ? [{ ID: '2', ARM: two }] : [])],
+        });
+        return h.value('delay');
+    };
+    assert.equal(feed(), undefined);
+    assert.equal(feed('D', 'D', 'D'), 0);
+    assert.equal(feed('T_OUT'), 1);
+    assert.equal(feed(undefined, 'OT', 'IA'), 1);
+    assert.equal(feed('T'), 1, 'a partition is still in its exit time');
+    assert.deepEqual(h.devices.get('sensor_system_delay').status.codes, ['OT']);
+    assert.equal(feed(undefined, 'IA'), 0);
+    assert.equal(feed(undefined, undefined, 'IT'), 1);
+    h.updater.startSync();
+    assert.equal(feed('D', 'D'), 0, 'a new login forgets the old codes');
+});
+
+test('bypass: one sensor for all the zones, with their IDs; an update without BYP changes nothing', () => {
+    const h = harness();
+    const feed = (...zones) => { h.updater.update({ STATUS_ZONES: zones }); return h.value('bypass'); };
+    assert.equal(feed({ ID: '1', STA: 'R' }), undefined);
+    assert.equal(feed({ ID: '1', BYP: 'NO' }, { ID: '2', BYP: 'NO' }, null), 0);
+    assert.equal(feed({ ID: '12', BYP: 'MAN_I' }, { ID: '2', BYP: 'MAN_M' }), 1);
+    assert.deepEqual(h.devices.get('sensor_system_bypass').status.codes, ['2', '12']);
+    assert.equal(feed({ ID: '2', BYP: 'NO' }), 1);
+    assert.equal(feed({ ID: '12', STA: 'A' }), 1);
+    assert.equal(feed({ ID: '12', BYP: 'NO' }), 0);
+});
+
+test('network: on when the panel leaves the home network; a partial entry keeps the other field', () => {
+    const h = harness();
+    const feed = (entry) => { h.updater.update({ STATUS_CONNECTION: [{ ID: '1', ...entry }] }); return h.value('network'); };
+    assert.equal(feed({ MOBILE: { SIGNAL: '20' } }), undefined);
+    assert.equal(feed({ INET: 'ETH', ETH: { LINK: 'OK' } }), 0);
+    assert.equal(feed({ INET: 'MOBILE' }), 1);
+    assert.equal(feed({ ETH: { LINK: 'NO' } }), 1);
+    assert.equal(feed({ INET: 'ETH' }), 1);
+    assert.deepEqual(h.devices.get('sensor_system_network').status.codes, ['LINK_NO']);
+    assert.equal(feed({ ETH: { LINK: 'OK' } }), 0);
+});
+
+test('update: compared by number with the installed firmware; an unreadable version changes nothing', () => {
+    const h = harness();
+    const feed = (PANEL, installed) => {
+        h.state.panelFirmware = installed;
+        h.updater.update({ STATUS_UPDATE: [{ ID: '1', AVAILABLE_VERS: { PANEL } }] });
+        return h.value('update');
+    };
+    assert.equal(feed('2.10.5', undefined), undefined);
+    assert.equal(feed('', '2.8.25'), undefined);
+    assert.equal(feed('2.10.5', '2.8.25'), 1);
+    assert.equal(feed('NA', '2.10.5'), 1);
+    assert.equal(feed('2.10.5', '2.10.5'), 0);
+    assert.equal(feed('2.9.9', '2.10.5'), 0);
+    assert.equal(feed('2.10.5.1', '2.10.5'), 1);
 });
 
 test('voltages: a tenth of a volt is noise, a partial entry keeps the other voltage', () => {
@@ -186,6 +249,7 @@ test('platform, option on: contacts on HomeKit and Matter, voltages on MQTT only
     const device = (id) => platform.wsClient.getAllDevices().find((d) => d.id === id);
     assert.equal(device('sensor_system_partition_1_armed').name, 'Ground floor Inserita');
     assert.equal(device('sensor_system_supply_voltage').status.value, 14);
+    assert.equal(device('sensor_system_update').status.value, 1, 'the installed firmware comes from the login');
     await waitFor(() => broker.packets.some((p) => p.cmd === 'publish' && String(p.payload).includes('"sensorType":"voltage"')));
 
     panel.realtime({ STATUS_PARTITIONS: [{ ID: '1', ARM: 'IA' }], STATUS_SYSTEM: [{ ID: '1', FAULT: ['LOST_BUS'] }] });
@@ -198,10 +262,17 @@ test('platform, registration refused: the plugin registers again without the det
     const { panel, api, log } = await boot(t, { refuse: ['STATUS_PANEL'], data: { STATUS_SYSTEM: [SYSTEM] } });
     assert.equal(panel.logins, 1, 'no reconnection');
     const registrations = panel.received.filter((m) => m.CMD === 'REALTIME').map((m) => m.PAYLOAD.TYPES.length);
-    assert.deepEqual(registrations, [9, 6]);
-    assert.equal(log.lines.filter((line) => /registering without them/.test(line)).length, 1);
+    assert.deepEqual(registrations, [10, 9, 6]);
+    assert.equal(log.lines.filter((line) => /registering with fewer of them/.test(line)).length, 2);
     assert.equal(log.lines.some((line) => /PARTITIONS read/.test(line) && line.startsWith('[warn]')), false);
     assert.ok(api.registered.includes('sensor_system_alarm_memory'), 'what STATUS_SYSTEM carries still works');
+});
+
+test('platform, firmware updates unknown to the panel: only they are given up', async (t) => {
+    const { panel, api } = await boot(t, { refuse: ['STATUS_UPDATE'] });
+    assert.deepEqual(panel.received.filter((m) => m.CMD === 'REALTIME').map((m) => m.PAYLOAD.TYPES.length), [10, 9]);
+    assert.ok(api.registered.includes('sensor_system_cloud'));
+    assert.equal(api.registered.includes('sensor_system_update'), false);
 });
 
 test('platform, option off: nothing new is asked, registered or exposed', async (t) => {

@@ -223,8 +223,8 @@ export class MessageService {
     public handleRealtimeResponse(message: KseniaMessage): void {
         const result = frameResult(message);
         if (result !== undefined && result !== 'OK') {
-            if (this.deps.commandService.retryBaseRegistration()) {
-                this.deps.log.warn('The panel refused the realtime registration with the panel details: registering without them');
+            if (this.deps.commandService.retryReducedRegistration()) {
+                this.deps.log.warn('The panel refused the realtime registration with the panel details: registering with fewer of them');
                 return;
             }
             // Without the registration no status change will ever arrive.
@@ -341,5 +341,6 @@ function realtimeStatusOf(payload: KseniaMessage['PAYLOAD']): RealtimeStatusData
         STATUS_PANEL: payload.STATUS_PANEL,
         STATUS_CONNECTION: payload.STATUS_CONNECTION,
         STATUS_PARTITIONS: payload.STATUS_PARTITIONS,
+        STATUS_UPDATE: payload.STATUS_UPDATE,
     };
 }

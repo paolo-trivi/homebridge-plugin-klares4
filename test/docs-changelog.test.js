@@ -23,11 +23,11 @@ test('[2.3.0] opens with the upgrade notes and has the Keep a Changelog groups',
     assert.ok(release.length > 15000, 'a complete section');
 });
 
-test('[Unreleased] is empty and not dated; [2.3.0] is dated and matches package.json', () => {
+test('[Unreleased] is not dated and package.json is its release candidate; [2.3.0] is dated', () => {
     assert.match(changelog, /^## \[Unreleased\]$/m);
-    assert.equal(unreleased.trim(), '## [Unreleased]');
+    assert.match(unreleased, /^### Added$/m);
     assert.match(release, /^## \[2\.3\.0\] - \d{4}-\d{2}-\d{2}$/m);
-    assert.equal(pkg.version, '2.3.0');
+    assert.match(pkg.version, /^2\.4\.0-rc\.\d+$/);
 });
 
 test('the upgrade notes cover every change of behavior or default', () => {

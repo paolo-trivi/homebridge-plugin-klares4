@@ -50,7 +50,7 @@ A device that is hidden or excluded is removed from HomeKit at the first synchro
 - `ZONES`: zones (discovery).
 - `STATUS_OUTPUTS`, `STATUS_ZONES`, `STATUS_BUS_HA_SENSORS`: runtime state.
 - `STATUS_SYSTEM`: the panel's own temperatures and, with `exposePanelStatus`, its state.
-- `PARTITIONS`, `STATUS_PARTITIONS`, `STATUS_CONNECTION`, `STATUS_PANEL`, `STATUS_FAULTS`, `STATUS_TAMPERS`: only with `exposePanelDetails`.
+- `PARTITIONS`, `STATUS_PARTITIONS`, `STATUS_CONNECTION`, `STATUS_PANEL`, `STATUS_UPDATE`, `STATUS_FAULTS`, `STATUS_TAMPERS`: only with `exposePanelDetails`.
 - `CFG_THERMOSTATS`: persisted thermostat configuration, re-read before a setpoint write.
 - `STATUS_TEMPERATURES`: realtime thermostat state, indexed by DOMUS sensor ID.
 - `PRG_THERMOSTATS` (when the firmware has it): structural mapping output, thermostat ID, DOMUS sensor and heating/cooling role.

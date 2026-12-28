@@ -8,6 +8,8 @@ import type { RealtimeStatusData, SystemTemperatureData } from './types';
 
 /** Realtime types registered in addition to the base list, only with `exposePanelDetails`. */
 export const PANEL_DETAIL_TYPES = ['STATUS_PANEL', 'STATUS_CONNECTION', 'STATUS_PARTITIONS'] as const;
+/** Registered with them, and dropped first if the panel refuses the registration. */
+export const PANEL_UPDATE_TYPE = 'STATUS_UPDATE';
 
 /** Reads the panel may refuse without any consequence for the synchronization. */
 export type PanelDetailRead = 'PARTITIONS' | 'STATUS_FAULTS' | 'STATUS_TAMPERS';
@@ -55,10 +57,25 @@ function text(value: unknown): string | undefined {
     return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
+/** `undefined` unless both are dotted numbers. */
+function isNewerVersion(candidate: string | undefined, installed: string | undefined): boolean | undefined {
+    const [a, b] = [candidate, installed].map((version) => {
+        const trimmed = version?.trim() ?? '';
+        return /^\d+(?:\.\d+)+$/.test(trimmed) ? trimmed.split('.').map(Number) : undefined;
+    });
+    if (!a || !b) return undefined;
+    for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+        const diff = (a[i] ?? 0) - (b[i] ?? 0);
+        if (diff !== 0) return diff > 0;
+    }
+    return false;
+}
+
 /**
  * Read-only detail of the state of the panel (opt-in, `exposePanelDetails`):
- * kind of arming, memories, SIM, cloud, partitions, voltages, and in the log
- * the peripheral behind a fault or a tamper. An absent or unknown value is
+ * kind of arming, delays, memories, SIM, cloud, network, partitions, bypassed
+ * zones, firmware updates, voltages, and in the log the peripheral behind a
+ * fault or a tamper. An absent or unknown value is
  * "no change", as in `PanelStatusUpdater`.
  */
 export class PanelDetailsUpdater {
@@ -67,6 +84,10 @@ export class PanelDetailsUpdater {
     /** Last non-empty `FAULT` / `TAMPER` list asked about, so each change asks once. */
     private readonly askedAbout = new Map<'FAULT' | 'TAMPER', string>();
     private readonly lastDetail = new Map<string, string>();
+    /** Last arming code of the system (`system`) and of each partition: a delay runs if any says so. */
+    private readonly armCodes = new Map<string, string>();
+    private readonly bypassedZones = new Set<string>();
+    private readonly network: { route?: string; link?: string } = {};
 
     constructor(private readonly deps: PanelDetailsDeps) {
         this.publisher = new PanelSensorPublisher(deps);
@@ -75,12 +96,22 @@ export class PanelDetailsUpdater {
     public startSync(): void {
         this.publisher.startSync();
         this.askedAbout.clear();
+        this.armCodes.clear();
+        this.bypassedZones.clear();
+        delete this.network.route;
+        delete this.network.link;
     }
 
     public update(data: RealtimeStatusData): void {
         this.each('STATUS_SYSTEM', data.STATUS_SYSTEM, (entry) => this.updateSystem(entry as SystemTemperatureData));
         this.each('STATUS_PARTITIONS', data.STATUS_PARTITIONS, (entry) => this.updatePartition(entry));
-        this.each('STATUS_CONNECTION', data.STATUS_CONNECTION, (entry) => this.updateCloud(entry));
+        this.updateDelay();
+        this.updateBypass(data.STATUS_ZONES);
+        this.each('STATUS_CONNECTION', data.STATUS_CONNECTION, (entry) => {
+            this.updateCloud(entry);
+            this.updateNetwork(entry);
+        });
+        this.each('STATUS_UPDATE', data.STATUS_UPDATE, (entry) => this.updateFirmware(entry));
         this.each('STATUS_PANEL', data.STATUS_PANEL, (entry) => {
             this.updateVoltage('sensor_system_supply_voltage', 'Tensione Alimentazione Centrale', entry.M);
             this.updateVoltage('sensor_system_battery_voltage', 'Tensione Batteria Centrale', entry.B);
@@ -108,6 +139,8 @@ export class PanelDetailsUpdater {
             const reading = sensor.read(system);
             if (reading) this.publisher.publish(sensor, { value: reading.active ? 1 : 0, codes: reading.codes });
         }
+        const arm = readArmCode(system);
+        if (arm !== undefined) this.armCodes.set('system', arm);
         this.askWhich(system, 'FAULT', 'STATUS_FAULTS');
         this.askWhich(system, 'TAMPER', 'STATUS_TAMPERS');
     }
@@ -119,6 +152,7 @@ export class PanelDetailsUpdater {
         const arm = text(entry.ARM);
         // D disarmed; IA armed, DA armed with delay, IT entry time, OT exit time.
         if (arm && ['D', 'IA', 'DA', 'IT', 'OT'].includes(arm)) {
+            this.armCodes.set(id, arm);
             this.publisher.publish(
                 { id: partitionSensorId(id, 'armed'), name: `${name} Inserita`, description: 'Inserimento della partizione' },
                 { value: arm === 'D' ? 0 : 1, codes: [arm] },
@@ -140,6 +174,61 @@ export class PanelDetailsUpdater {
         this.publisher.publish(
             { id: 'sensor_system_cloud', name: 'Problema Cloud Centrale', description: 'Collegamento della centrale al cloud' },
             { value: state === 'OPERATIVE' ? 0 : 1, codes: [state] },
+        );
+    }
+
+    /** `IT`, `OT` of a partition and `_IN`, `_OUT` of the system: entry and exit time. */
+    private updateDelay(): void {
+        if (this.armCodes.size === 0) return;
+        const codes = [...new Set(this.armCodes.values())].filter((code) => /^(?:IT|OT|[TP]_(?:IN|OUT))$/.test(code)).sort();
+        this.publisher.publish(
+            { id: 'sensor_system_delay', name: 'Tempo di Uscita o Ingresso', description: 'Ritardo di uscita o di ingresso in corso' },
+            { value: codes.length > 0 ? 1 : 0, codes },
+        );
+    }
+
+    /** `BYP`: anything but `NO` is a bypass, as in `ZoneFieldReader`; `codes` are the IDs of the zones. */
+    private updateBypass(zones: unknown): void {
+        let read = false;
+        this.each('STATUS_ZONES bypass', zones, (entry) => {
+            const id = text(entry.ID);
+            const bypass = text(entry.BYP);
+            if (!id || !bypass) return;
+            read = true;
+            if (bypass === 'NO') this.bypassedZones.delete(id);
+            else this.bypassedZones.add(id);
+        });
+        if (!read) return;
+        const codes = [...this.bypassedZones].sort((a, b) => Number(a) - Number(b));
+        this.publisher.publish(
+            { id: 'sensor_system_bypass', name: 'Zone Escluse', description: 'Almeno una zona esclusa' },
+            { value: codes.length > 0 ? 1 : 0, codes },
+        );
+    }
+
+    /** `INET` is the route in use (`ETH`, the mobile line otherwise), `ETH.LINK` the cable. */
+    private updateNetwork(entry: Record<string, unknown>): void {
+        this.network.route = text(entry.INET) ?? this.network.route;
+        this.network.link = text(record(entry.ETH).LINK) ?? this.network.link;
+        const { route, link } = this.network;
+        if (route === undefined && link === undefined) return;
+        const codes = [
+            ...(route === undefined || route === 'ETH' ? [] : [`INET_${route}`]),
+            ...(link === undefined || link === 'OK' ? [] : [`LINK_${link}`]),
+        ];
+        this.publisher.publish(
+            { id: 'sensor_system_network', name: 'Problema Rete Centrale', description: 'La centrale non usa la rete di casa' },
+            { value: codes.length > 0 ? 1 : 0, codes },
+        );
+    }
+
+    private updateFirmware(entry: Record<string, unknown>): void {
+        const available = text(record(entry.AVAILABLE_VERS).PANEL);
+        const newer = isNewerVersion(available, this.deps.state.panelFirmware);
+        if (available === undefined || newer === undefined) return;
+        this.publisher.publish(
+            { id: 'sensor_system_update', name: 'Aggiornamento Centrale', description: 'Firmware nuovo disponibile per la centrale' },
+            { value: newer ? 1 : 0, codes: [available] },
         );
     }
 
