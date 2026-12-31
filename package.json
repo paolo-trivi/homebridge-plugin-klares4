@@ -21,6 +21,8 @@
     },
     "keywords": [
         "homebridge-plugin",
+        "supports-hap",
+        "supports-matter",
         "homebridge",
         "ksenia",
         "lares4",
